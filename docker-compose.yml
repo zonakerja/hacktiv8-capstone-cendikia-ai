@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: cendekia-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cendekia
+      POSTGRES_PASSWORD: cendekia
+      POSTGRES_DB: cendekia
+    ports:
+      # 5433 di host agar tidak bentrok dengan instalasi PostgreSQL lokal
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cendekia"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: cendekia-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
