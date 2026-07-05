@@ -7,7 +7,10 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  UseGuards,
 } from '@nestjs/common';
+import { AuthGuard, AuthUser } from '../auth/auth.guard';
+import { CurrentUser } from '../auth/current-user.decorator';
 import { ConversationsService } from './conversations.service';
 import {
   CreateConversationDto,
@@ -15,34 +18,42 @@ import {
 } from './dto/conversation.dto';
 
 @Controller('conversations')
+@UseGuards(AuthGuard)
 export class ConversationsController {
   constructor(private readonly conversations: ConversationsService) {}
 
   @Get()
-  findAll() {
-    return this.conversations.findAll();
+  findAll(@CurrentUser() user: AuthUser) {
+    return this.conversations.findAll(user.id);
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.conversations.findOne(id);
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.conversations.findOne(id, user.id);
   }
 
   @Post()
-  create(@Body() dto: CreateConversationDto) {
-    return this.conversations.create(dto);
+  create(@CurrentUser() user: AuthUser, @Body() dto: CreateConversationDto) {
+    return this.conversations.create(user.id, dto);
   }
 
   @Patch(':id')
   update(
     @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
     @Body() dto: UpdateConversationDto,
   ) {
-    return this.conversations.update(id, dto);
+    return this.conversations.update(id, user.id, dto);
   }
 
   @Delete(':id')
-  remove(@Param('id', ParseUUIDPipe) id: string) {
-    return this.conversations.remove(id);
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.conversations.remove(id, user.id);
   }
 }

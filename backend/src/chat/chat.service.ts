@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { ChatTurn, GeminiService } from '../gemini/gemini.service';
+import { SettingsService } from '../settings/settings.service';
 import { DocumentsService, RagSource } from '../documents/documents.service';
 
 const HISTORY_LIMIT = 12; // jumlah pesan terakhir yang dikirim ke model
@@ -23,6 +24,7 @@ export class ChatService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly gemini: GeminiService,
+    private readonly settings: SettingsService,
     private readonly documents: DocumentsService,
   ) {}
 
@@ -34,9 +36,10 @@ export class ChatService {
   async *chatStream(
     conversationId: string,
     message: string,
+    userId: string,
   ): AsyncGenerator<StreamEvent> {
-    const conversation = await this.prisma.conversation.findUnique({
-      where: { id: conversationId },
+    const conversation = await this.prisma.conversation.findFirst({
+      where: { id: conversationId, userId },
     });
     if (!conversation) {
       throw new NotFoundException('Percakapan tidak ditemukan');
@@ -47,9 +50,10 @@ export class ChatService {
     });
     await this.redis.del(this.historyKey(conversationId));
 
-    const [history, sources] = await Promise.all([
+    const [history, sources, apiKey] = await Promise.all([
       this.getHistory(conversationId),
-      this.safeSearch(message),
+      this.safeSearch(message, userId),
+      this.settings.getGeminiKey(userId),
     ]);
 
     if (sources.length > 0) {
@@ -66,6 +70,7 @@ export class ChatService {
     for await (const chunk of this.gemini.generateStream(
       history,
       systemInstruction,
+      { apiKey },
     )) {
       fullAnswer += chunk;
       yield { type: 'chunk', text: chunk };
@@ -76,7 +81,8 @@ export class ChatService {
         conversationId,
         role: 'assistant',
         content: fullAnswer,
-        sources: sources.length > 0 ? JSON.parse(JSON.stringify(sources)) : undefined,
+        sources:
+          sources.length > 0 ? JSON.parse(JSON.stringify(sources)) : undefined,
       },
     });
 
@@ -100,9 +106,13 @@ export class ChatService {
   }
 
   /** Versi non-streaming (fallback / testing via curl). */
-  async chat(conversationId: string, message: string) {
+  async chat(conversationId: string, message: string, userId: string) {
     const events: StreamEvent[] = [];
-    for await (const event of this.chatStream(conversationId, message)) {
+    for await (const event of this.chatStream(
+      conversationId,
+      message,
+      userId,
+    )) {
       events.push(event);
     }
     return {
@@ -144,9 +154,9 @@ export class ChatService {
     return history;
   }
 
-  private async safeSearch(query: string): Promise<RagSource[]> {
+  private async safeSearch(query: string, userId: string): Promise<RagSource[]> {
     try {
-      return await this.documents.search(query);
+      return await this.documents.search(query, userId);
     } catch (error) {
       this.logger.warn(`RAG retrieval gagal: ${(error as Error).message}`);
       return [];
@@ -186,9 +196,7 @@ Aturan utama:
 
     if (sources.length > 0) {
       const context = sources
-        .map(
-          (s, i) => `[Sumber ${i + 1}: ${s.documentTitle}]\n${s.snippet}`,
-        )
+        .map((s, i) => `[Sumber ${i + 1}: ${s.documentTitle}]\n${s.snippet}`)
         .join('\n\n---\n\n');
       persona += `
 

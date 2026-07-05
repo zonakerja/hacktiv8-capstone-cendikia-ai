@@ -1,8 +1,16 @@
 import type {
+  ApiKeyStatus,
+  AttendanceRecord,
   ChatSettings,
   ConversationDetail,
   ConversationSummary,
+  Course,
+  DashboardData,
+  GpaData,
+  GradeComponentData,
   KnowledgeDocument,
+  LearningTask,
+  MaterialData,
   StreamEvent,
 } from './types';
 
@@ -15,14 +23,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new Error(body?.message ?? `Request gagal (${res.status})`);
+    const message = Array.isArray(body?.message)
+      ? body.message.join(', ')
+      : body?.message;
+    throw new Error(message ?? `Request gagal (${res.status})`);
   }
   return res.json() as Promise<T>;
 }
 
 export const api = {
-  listConversations: () =>
-    request<ConversationSummary[]>('/conversations'),
+  // ---------- Chatbot ----------
+  listConversations: () => request<ConversationSummary[]>('/conversations'),
 
   getConversation: (id: string) =>
     request<ConversationDetail>(`/conversations/${id}`),
@@ -62,6 +73,108 @@ export const api = {
     }
     return res.json();
   },
+
+  // ---------- Settings (Gemini API Key) ----------
+  getApiKeyStatus: () => request<ApiKeyStatus>('/settings/api-key'),
+
+  setApiKey: (apiKey: string) =>
+    request<ApiKeyStatus>('/settings/api-key', {
+      method: 'PUT',
+      body: JSON.stringify({ apiKey }),
+    }),
+
+  removeApiKey: () =>
+    request<ApiKeyStatus>('/settings/api-key', { method: 'DELETE' }),
+
+  // ---------- Learning Manager ----------
+  getDashboard: () => request<DashboardData>('/learning/dashboard'),
+  getGpa: () => request<GpaData>('/learning/gpa'),
+
+  listCourses: () => request<Course[]>('/learning/courses'),
+  createCourse: (data: Partial<Course>) =>
+    request<Course>('/learning/courses', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updateCourse: (id: string, data: Partial<Course>) =>
+    request<Course>(`/learning/courses/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  deleteCourse: (id: string) =>
+    request<{ deleted: boolean }>(`/learning/courses/${id}`, {
+      method: 'DELETE',
+    }),
+  setComponents: (courseId: string, components: GradeComponentData[]) =>
+    request<GradeComponentData[]>(`/learning/courses/${courseId}/components`, {
+      method: 'PUT',
+      body: JSON.stringify({ components }),
+    }),
+
+  listTasks: () => request<LearningTask[]>('/learning/tasks'),
+  createTask: (data: Partial<LearningTask>) =>
+    request<LearningTask>('/learning/tasks', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updateTask: (id: string, data: Partial<LearningTask>) =>
+    request<LearningTask>(`/learning/tasks/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  deleteTask: (id: string) =>
+    request<{ deleted: boolean }>(`/learning/tasks/${id}`, {
+      method: 'DELETE',
+    }),
+
+  listAttendance: (courseId?: string) =>
+    request<AttendanceRecord[]>(
+      `/learning/attendance${courseId ? `?courseId=${courseId}` : ''}`,
+    ),
+  upsertAttendance: (data: {
+    courseId: string;
+    date: string;
+    status: string;
+    note?: string;
+  }) =>
+    request<AttendanceRecord>('/learning/attendance', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  deleteAttendance: (id: string) =>
+    request<{ deleted: boolean }>(`/learning/attendance/${id}`, {
+      method: 'DELETE',
+    }),
+
+  listMaterials: () => request<MaterialData[]>('/learning/materials'),
+  createMaterial: (data: {
+    title: string;
+    content: string;
+    courseId?: string;
+  }) =>
+    request<MaterialData>('/learning/materials', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updateMaterial: (id: string, data: Partial<MaterialData>) =>
+    request<MaterialData>(`/learning/materials/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  deleteMaterial: (id: string) =>
+    request<{ deleted: boolean }>(`/learning/materials/${id}`, {
+      method: 'DELETE',
+    }),
+  enrichMaterial: (id: string, action: 'ringkas' | 'kuis' | 'flashcard') =>
+    request<{ action: string; result: string }>(
+      `/learning/materials/${id}/enrich`,
+      { method: 'POST', body: JSON.stringify({ action }) },
+    ),
+  materialToKnowledge: (id: string) =>
+    request<KnowledgeDocument>(`/learning/materials/${id}/to-knowledge`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
 };
 
 /** Konsumsi SSE dari POST /chat/stream via ReadableStream. */

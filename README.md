@@ -15,6 +15,8 @@
 
 | Fitur | Deskripsi |
 |---|---|
+| 🔐 **Autentikasi (Better Auth)** | Login email + password dengan session cookie. Semua data (percakapan, dokumen, learning manager) ter-scoping per user |
+| 🔑 **Gemini API Key per User** | Setelah login, halaman perantara meminta API key (boleh di-skip). Key tersimpan per akun; fallback ke key global di `.env` |
 | 🤖 **Tutor AI "Cendekia"** | Persona tutor yang sabar & menyenangkan, ditenagai **Gemini 2.5 Flash** |
 | 📚 **RAG (Retrieval-Augmented Generation)** | Unggah materi (.pdf / .txt / .md) → teks dipotong (chunking) → di-embed dengan **gemini-embedding-001** → disimpan di **PostgreSQL + pgvector** → jawaban AI merujuk sumber dokumen beserta skor kemiripannya |
 | ⚡ **Streaming SSE** | Jawaban mengalir kata-per-kata secara real-time seperti ChatGPT |
@@ -24,6 +26,27 @@
 | 🛡️ **Rate Limiting** | Pembatasan 20 request/menit per IP berbasis Redis |
 | 📝 **Markdown Penuh** | Jawaban mendukung heading, tabel, daftar, dan blok kode |
 | 🎯 **Mode Kuis** | Minta Cendekia membuat soal pilihan ganda + kunci jawaban & pembahasan |
+| 🎓 **Learning Manager** | Modul manajemen belajar lengkap — lihat bagian di bawah |
+
+### 🎓 Learning Manager
+
+| Fitur | Deskripsi |
+|---|---|
+| 📊 **Dashboard** | Ringkasan IPK, tugas pending, tingkat kehadiran, dan jadwal kelas hari ini |
+| 🗓️ **Kalender & Visualisasi Deadline** | Kalender bulanan dengan penanda deadline + badge urgensi (Terlambat / Hari ini / Besok / H-x) |
+| 📅 **Jadwal Kuliah** | CRUD mata kuliah (SKS, dosen, ruang, warna) dengan sesi mingguan kuliah/praktikum |
+| ✅ **Pengingat Tugas, Praktikum & Ujian** | Kelola tugas/praktikum/kuis/proyek/ujian dengan deadline, status, dan nilai |
+| 🕐 **Kehadiran** | Catat hadir/izin/sakit/alpa per pertemuan — terhubung otomatis ke komponen nilai |
+| 📚 **Materi + AI** | Simpan catatan kuliah, lalu perkaya dengan AI: **Ringkas**, **Buat Kuis**, **Flashcard**, dan **Jadikan Basis Pengetahuan** (di-embed ke RAG chatbot!) |
+| 📈 **IPK Tracker** | Komponen penilaian per matkul (bobot %) — nilai bisa manual atau **otomatis** dari kehadiran / rata-rata tugas / praktikum / ujian → nilai akhir, huruf mutu (A–E), dan IPK tertimbang SKS |
+
+## 🔐 Akun Demo Default
+
+Akun ini dibuat otomatis saat backend pertama kali dijalankan (kredensial juga tertera di halaman login):
+
+| Email | Password |
+|---|---|
+| `demo@cendekia.ai` | `cendekia123` |
 
 ## 🖼️ Screenshot
 
@@ -62,8 +85,9 @@
 
 | Layer | Teknologi |
 |---|---|
-| Frontend | React 18, Vite 5, TailwindCSS 3, react-markdown, lucide-react |
+| Frontend | React 18, Vite 5, TailwindCSS 3, React Router 6, react-markdown, lucide-react |
 | Backend | NestJS 10, TypeScript |
+| Autentikasi | Better Auth (email & password, session cookie, Prisma adapter) |
 | ORM & Database | Prisma 6, PostgreSQL 16 + ekstensi pgvector |
 | Cache | Redis 7 (ioredis) |
 | AI | Google Gemini API (`@google/genai`) — `gemini-2.5-flash` (chat) + `gemini-embedding-001` (embedding RAG) |
@@ -105,10 +129,14 @@ Buka **http://localhost:5173** 🎉
 
 ## 📡 API Endpoints
 
+Semua endpoint (kecuali `/api/health` dan `/api/auth/*`) membutuhkan session login.
+
 | Method | Endpoint | Deskripsi |
 |---|---|---|
 | `GET` | `/api/health` | Health check |
-| `GET` | `/api/conversations` | Daftar percakapan |
+| `ALL` | `/api/auth/*` | Endpoint Better Auth (sign-in, sign-up, sign-out, session) |
+| `GET/PUT/DELETE` | `/api/settings/api-key` | Status (masked) / simpan / hapus Gemini API key per user |
+| `GET` | `/api/conversations` | Daftar percakapan milik user |
 | `POST` | `/api/conversations` | Buat percakapan (`languageStyle`, `eduLevel`) |
 | `GET` | `/api/conversations/:id` | Detail + seluruh pesan |
 | `PATCH` | `/api/conversations/:id` | Ubah judul/parameter kreatif |
@@ -118,31 +146,56 @@ Buka **http://localhost:5173** 🎉
 | `GET` | `/api/documents` | Daftar dokumen basis pengetahuan |
 | `POST` | `/api/documents/upload` | Unggah dokumen RAG (multipart, maks 10 MB) |
 | `DELETE` | `/api/documents/:id` | Hapus dokumen |
+| `GET` | `/api/learning/dashboard` | Jadwal hari ini, deadline terdekat, statistik |
+| `GET` | `/api/learning/gpa` | Kalkulasi IPK + rincian komponen per matkul |
+| `GET/POST/PATCH/DELETE` | `/api/learning/courses[/:id]` | CRUD mata kuliah + jadwal mingguan |
+| `PUT` | `/api/learning/courses/:id/components` | Atur komponen penilaian |
+| `GET/POST/PATCH/DELETE` | `/api/learning/tasks[/:id]` | CRUD tugas/praktikum/kuis/proyek/ujian |
+| `GET/POST/DELETE` | `/api/learning/attendance[/:id]` | Catat kehadiran (upsert per matkul per tanggal) |
+| `GET/POST/PATCH/DELETE` | `/api/learning/materials[/:id]` | CRUD materi kuliah |
+| `POST` | `/api/learning/materials/:id/enrich` | AI: `ringkas` / `kuis` / `flashcard` |
+| `POST` | `/api/learning/materials/:id/to-knowledge` | Embed materi ke basis pengetahuan RAG |
 
 ## 📁 Struktur Proyek
 
 ```
 ├── backend/
-│   ├── prisma/schema.prisma       # Model: Conversation, Message, Document, Chunk (vector 768)
+│   ├── prisma/schema.prisma       # User/Session (Better Auth), Conversation, Message,
+│   │                              # Document, Chunk (vector 768), Course, Task,
+│   │                              # Attendance, GradeComponent, Material
 │   └── src/
+│       ├── auth/                  # Better Auth: instance, guard, seed akun demo
+│       ├── settings/              # Gemini API key per user
 │       ├── chat/                  # Chat + SSE streaming + rate-limit guard
-│       ├── conversations/         # CRUD percakapan
+│       ├── conversations/         # CRUD percakapan (per user)
 │       ├── documents/             # RAG: upload, chunking, embedding, vector search
-│       ├── gemini/                # Wrapper Google Gemini (chat + embedding)
+│       ├── learning/              # Learning Manager: courses, tasks, attendance,
+│       │                          # materials (+AI), kalkulasi IPK, dashboard
+│       ├── gemini/                # Wrapper Google Gemini (multi-client per API key)
 │       ├── prisma/                # Prisma service
 │       └── redis/                 # Redis service (cache + rate limit, graceful fallback)
 ├── frontend/
 │   └── src/
+│       ├── auth.ts                # Better Auth client + kredensial demo
+│       ├── pages/
+│       │   ├── LoginPage.tsx      # Login (kredensial demo tertulis)
+│       │   ├── SetupKeyPage.tsx   # Halaman perantara API key (bisa di-skip)
+│       │   ├── ChatPage.tsx       # Chatbot utama
+│       │   └── learning/          # Dashboard, Kalender, Jadwal, Tugas & Ujian,
+│       │                          # Kehadiran, Materi (+AI), IPK Tracker
 │       ├── components/            # Sidebar, MessageBubble, EmptyState, TypingIndicator
 │       ├── api.ts                 # HTTP client + parser SSE
-│       └── App.tsx                # Layout utama + state management
+│       └── App.tsx                # Router + gate auth & API key
 ├── docker-compose.yml             # PostgreSQL (pgvector) + Redis
 └── README.md
 ```
 
 ## 🔐 Keamanan
 
-- `.env` (berisi Gemini API Key) **tidak pernah** di-commit — sudah masuk `.gitignore`.
+- Autentikasi session-cookie via **Better Auth**; semua endpoint data dilindungi guard.
+- Data ter-scoping per user — termasuk pencarian vektor RAG.
+- API key Gemini per user tidak pernah dikirim utuh ke frontend (hanya versi masked).
+- `.env` (berisi API key & auth secret) **tidak pernah** di-commit — sudah masuk `.gitignore`.
 - Validasi input dengan `class-validator` di seluruh endpoint.
 - Rate limiting 20 req/menit per IP untuk endpoint chat.
 

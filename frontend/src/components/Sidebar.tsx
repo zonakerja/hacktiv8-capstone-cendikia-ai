@@ -1,13 +1,19 @@
 import { useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   FileText,
   GraduationCap,
+  KeyRound,
+  LayoutDashboard,
   Loader2,
+  LogOut,
   MessageSquare,
+  MessagesSquare,
   Plus,
   Trash2,
   UploadCloud,
 } from 'lucide-react';
+import { authClient } from '../auth';
 import type { ConversationSummary, KnowledgeDocument } from '../types';
 
 interface SidebarProps {
@@ -40,6 +46,14 @@ export default function Sidebar({
   onDeleteDocument,
 }: SidebarProps) {
   const fileInput = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { data: session } = authClient.useSession();
+
+  const navItems = [
+    { path: '/', label: 'Chat', icon: MessagesSquare },
+    { path: '/learning', label: 'Learning Manager', icon: LayoutDashboard },
+  ];
 
   return (
     <aside className="flex h-full w-[300px] shrink-0 flex-col bg-gradient-to-b from-slate-950 via-slate-900 to-brand-950 text-slate-200">
@@ -58,6 +72,24 @@ export default function Sidebar({
         </div>
       </div>
 
+      {/* Navigasi utama */}
+      <nav className="space-y-1 px-4 pb-3">
+        {navItems.map((item) => (
+          <button
+            key={item.path}
+            onClick={() => navigate(item.path)}
+            className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors ${
+              location.pathname === item.path
+                ? 'bg-white/10 text-white'
+                : 'text-slate-300 hover:bg-white/5'
+            }`}
+          >
+            <item.icon className="h-4 w-4" />
+            {item.label}
+          </button>
+        ))}
+      </nav>
+
       {/* Tombol chat baru */}
       <div className="px-4">
         <button
@@ -70,7 +102,7 @@ export default function Sidebar({
       </div>
 
       {/* Riwayat percakapan */}
-      <div className="dark-scroll mt-5 flex-1 overflow-y-auto px-3">
+      <div className="dark-scroll mt-4 flex-1 overflow-y-auto px-3">
         <p className="px-2 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
           Riwayat
         </p>
@@ -106,7 +138,7 @@ export default function Sidebar({
       </div>
 
       {/* Basis pengetahuan (RAG) */}
-      <div className="border-t border-white/10 px-3 py-4">
+      <div className="border-t border-white/10 px-3 py-3">
         <div className="flex items-center justify-between px-2 pb-2">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
             Basis Pengetahuan
@@ -145,7 +177,7 @@ export default function Sidebar({
           )}
         </button>
 
-        <ul className="dark-scroll mt-2 max-h-36 space-y-1 overflow-y-auto">
+        <ul className="dark-scroll mt-2 max-h-28 space-y-1 overflow-y-auto">
           {documents.map((doc) => (
             <li
               key={doc.id}
@@ -173,8 +205,39 @@ export default function Sidebar({
         </ul>
       </div>
 
-      <p className="px-5 pb-4 text-center text-[10px] text-slate-500">
-        Ditenagai Google Gemini · NestJS · React · pgvector · Redis
+      {/* Akun */}
+      <div className="border-t border-white/10 px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-fuchsia-500 text-sm font-extrabold text-white">
+            {(session?.user.name ?? 'S').charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] font-bold text-white">
+              {session?.user.name ?? 'Pengguna'}
+            </p>
+            <p className="truncate text-[11px] text-slate-400">
+              {session?.user.email}
+            </p>
+          </div>
+          <button
+            onClick={() => navigate('/setup-key')}
+            title="Atur Gemini API Key"
+            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-white/10 hover:text-amber-300"
+          >
+            <KeyRound className="h-4 w-4" />
+          </button>
+          <button
+            onClick={() => authClient.signOut()}
+            title="Keluar"
+            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-white/10 hover:text-rose-400"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      <p className="px-5 pb-3 text-center text-[10px] text-slate-500">
+        Powered by Gemini AI
       </p>
     </aside>
   );

@@ -9,9 +9,95 @@ datasource db {
   extensions = [vector]
 }
 
+// ==========================================================
+// AUTH (Better Auth)
+// ==========================================================
+
+model User {
+  id            String   @id
+  name          String
+  email         String
+  emailVerified Boolean
+  image         String?
+  createdAt     DateTime
+  updatedAt     DateTime
+
+  sessions      Session[]
+  accounts      Account[]
+  setting       UserSetting?
+  conversations Conversation[]
+  documents     Document[]
+  courses       Course[]
+  tasks         Task[]
+  attendances   Attendance[]
+  materials     Material[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime
+  updatedAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime
+  updatedAt             DateTime
+
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime?
+  updatedAt  DateTime?
+
+  @@map("verification")
+}
+
+// Pengaturan per-user (Gemini API Key pribadi)
+model UserSetting {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  geminiApiKey String?
+  updatedAt    DateTime @updatedAt
+}
+
+// ==========================================================
+// CHATBOT
+// ==========================================================
+
 // Percakapan chat dengan parameter kreatif (gaya bahasa & jenjang pendidikan)
 model Conversation {
   id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   title         String    @default("Percakapan Baru")
   languageStyle String    @default("santai") // santai | formal
   eduLevel      String    @default("umum") // umum | sd | smp | sma | kuliah
@@ -19,7 +105,7 @@ model Conversation {
   updatedAt     DateTime  @updatedAt
   messages      Message[]
 
-  @@index([updatedAt])
+  @@index([userId, updatedAt])
 }
 
 model Message {
@@ -37,12 +123,16 @@ model Message {
 // Dokumen basis pengetahuan untuk RAG
 model Document {
   id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   title      String
   filename   String
   status     String   @default("processing") // processing | ready | failed
   chunkCount Int      @default(0)
   createdAt  DateTime @default(now())
   chunks     Chunk[]
+
+  @@index([userId])
 }
 
 model Chunk {
@@ -54,4 +144,106 @@ model Chunk {
   embedding  Unsupported("vector(768)")?
 
   @@index([documentId])
+}
+
+// ==========================================================
+// LEARNING MANAGER
+// ==========================================================
+
+// Mata kuliah
+model Course {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  code      String?
+  sks       Int      @default(2)
+  lecturer  String?
+  room      String?
+  color     String   @default("#6366f1")
+  createdAt DateTime @default(now())
+
+  schedules   CourseSchedule[]
+  tasks       Task[]
+  components  GradeComponent[]
+  attendances Attendance[]
+  materials   Material[]
+
+  @@index([userId])
+}
+
+// Jadwal mingguan (kuliah / praktikum)
+model CourseSchedule {
+  id        String @id @default(uuid())
+  courseId  String
+  course    Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  dayOfWeek Int // 1 = Senin ... 7 = Minggu
+  startTime String // "08:00"
+  endTime   String // "09:40"
+  type      String @default("kuliah") // kuliah | praktikum
+
+  @@index([courseId])
+}
+
+// Tugas, praktikum, kuis, proyek, ujian — dengan deadline & nilai
+model Task {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String?
+  course      Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  title       String
+  description String?
+  type        String   @default("tugas") // tugas | praktikum | kuis | proyek | ujian
+  dueDate     DateTime
+  status      String   @default("pending") // pending | selesai
+  score       Float? // nilai 0-100 setelah dinilai
+  createdAt   DateTime @default(now())
+
+  @@index([userId, dueDate])
+}
+
+// Kehadiran per pertemuan
+model Attendance {
+  id       String   @id @default(uuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId String
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  date     DateTime @db.Date
+  status   String // hadir | izin | sakit | alpa
+  note     String?
+
+  @@unique([courseId, date])
+  @@index([userId])
+}
+
+// Komponen penilaian per mata kuliah.
+// source != manual berarti nilai dihitung otomatis dari data lain.
+model GradeComponent {
+  id       String @id @default(uuid())
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  name     String
+  weight   Float // bobot dalam persen
+  source   String @default("manual") // manual | kehadiran | tugas | praktikum | ujian
+  score    Float? // dipakai bila source = manual
+
+  @@index([courseId])
+}
+
+// Materi kuliah tersimpan (dapat diperkaya AI)
+model Material {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String?
+  course    Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  title     String
+  content   String
+  summary   String? // ringkasan hasil AI
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }

@@ -13,8 +13,9 @@ export class ConversationsService {
     private readonly redis: RedisService,
   ) {}
 
-  findAll() {
+  findAll(userId: string) {
     return this.prisma.conversation.findMany({
+      where: { userId },
       orderBy: { updatedAt: 'desc' },
       select: {
         id: true,
@@ -27,9 +28,9 @@ export class ConversationsService {
     });
   }
 
-  async findOne(id: string) {
-    const conversation = await this.prisma.conversation.findUnique({
-      where: { id },
+  async findOne(id: string, userId: string) {
+    const conversation = await this.prisma.conversation.findFirst({
+      where: { id, userId },
       include: { messages: { orderBy: { createdAt: 'asc' } } },
     });
     if (!conversation) {
@@ -38,25 +39,25 @@ export class ConversationsService {
     return conversation;
   }
 
-  create(dto: CreateConversationDto) {
-    return this.prisma.conversation.create({ data: { ...dto } });
+  create(userId: string, dto: CreateConversationDto) {
+    return this.prisma.conversation.create({ data: { ...dto, userId } });
   }
 
-  async update(id: string, dto: UpdateConversationDto) {
-    await this.ensureExists(id);
+  async update(id: string, userId: string, dto: UpdateConversationDto) {
+    await this.ensureOwned(id, userId);
     return this.prisma.conversation.update({ where: { id }, data: dto });
   }
 
-  async remove(id: string) {
-    await this.ensureExists(id);
+  async remove(id: string, userId: string) {
+    await this.ensureOwned(id, userId);
     await this.prisma.conversation.delete({ where: { id } });
     await this.redis.del(`conv:${id}:history`);
     return { deleted: true };
   }
 
-  private async ensureExists(id: string) {
-    const found = await this.prisma.conversation.findUnique({
-      where: { id },
+  private async ensureOwned(id: string, userId: string) {
+    const found = await this.prisma.conversation.findFirst({
+      where: { id, userId },
       select: { id: true },
     });
     if (!found) throw new NotFoundException('Percakapan tidak ditemukan');

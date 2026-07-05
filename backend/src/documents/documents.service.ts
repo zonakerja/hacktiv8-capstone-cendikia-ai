@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { GeminiService } from '../gemini/gemini.service';
+import { SettingsService } from '../settings/settings.service';
 
 export interface RagSource {
   documentTitle: string;
@@ -17,7 +18,6 @@ export interface RagSource {
 
 const CHUNK_SIZE = 1200; // karakter per chunk
 const CHUNK_OVERLAP = 200; // overlap antar chunk agar konteks tidak terpotong
-const DOC_COUNT_CACHE_KEY = 'rag:document-count';
 
 @Injectable()
 export class DocumentsService {
@@ -27,10 +27,16 @@ export class DocumentsService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly gemini: GeminiService,
+    private readonly settings: SettingsService,
   ) {}
 
-  findAll() {
+  private docCountKey(userId: string) {
+    return `rag:document-count:${userId}`;
+  }
+
+  findAll(userId: string) {
     return this.prisma.document.findMany({
+      where: { userId },
       orderBy: { createdAt: 'desc' },
       select: {
         id: true,
@@ -43,35 +49,51 @@ export class DocumentsService {
     });
   }
 
-  async remove(id: string) {
-    const doc = await this.prisma.document.findUnique({
-      where: { id },
+  async remove(id: string, userId: string) {
+    const doc = await this.prisma.document.findFirst({
+      where: { id, userId },
       select: { id: true },
     });
     if (!doc) throw new NotFoundException('Dokumen tidak ditemukan');
     await this.prisma.document.delete({ where: { id } });
-    await this.redis.del(DOC_COUNT_CACHE_KEY);
+    await this.redis.del(this.docCountKey(userId));
     return { deleted: true };
   }
 
-  /**
-   * Pipeline ingestion RAG:
-   * ekstrak teks → potong jadi chunk → embedding Gemini → simpan ke pgvector.
-   */
-  async ingest(file: Express.Multer.File) {
+  /** Pipeline ingestion RAG dari file upload. */
+  async ingest(file: Express.Multer.File, userId: string) {
     const text = await this.extractText(file);
+    const title = file.originalname.replace(/\.[^.]+$/, '');
+    return this.ingestText(title, file.originalname, text, userId);
+  }
+
+  /**
+   * Pipeline ingestion RAG dari teks mentah:
+   * potong jadi chunk → embedding Gemini → simpan ke pgvector.
+   * Juga dipakai Learning Manager ("jadikan materi sebagai basis pengetahuan").
+   */
+  async ingestText(
+    title: string,
+    filename: string,
+    text: string,
+    userId: string,
+  ) {
     if (!text.trim()) {
       throw new BadRequestException('Dokumen kosong atau teks tidak terbaca');
     }
 
-    const title = file.originalname.replace(/\.[^.]+$/, '');
+    const apiKey = await this.settings.getGeminiKey(userId);
     const document = await this.prisma.document.create({
-      data: { title, filename: file.originalname },
+      data: { title, filename, userId },
     });
 
     try {
       const chunks = this.splitIntoChunks(text);
-      const embeddings = await this.gemini.embed(chunks, 'RETRIEVAL_DOCUMENT');
+      const embeddings = await this.gemini.embed(
+        chunks,
+        'RETRIEVAL_DOCUMENT',
+        apiKey,
+      );
 
       for (let i = 0; i < chunks.length; i++) {
         const vector = `[${embeddings[i].join(',')}]`;
@@ -85,7 +107,7 @@ export class DocumentsService {
         where: { id: document.id },
         data: { status: 'ready', chunkCount: chunks.length },
       });
-      await this.redis.del(DOC_COUNT_CACHE_KEY);
+      await this.redis.del(this.docCountKey(userId));
       this.logger.log(
         `Dokumen "${title}" siap: ${chunks.length} chunk ter-embed`,
       );
@@ -100,14 +122,17 @@ export class DocumentsService {
   }
 
   /**
-   * Semantic search: cari chunk paling relevan dengan cosine similarity pgvector.
+   * Semantic search: cari chunk paling relevan milik user
+   * dengan cosine similarity pgvector.
    */
-  async search(query: string, topK = 4): Promise<RagSource[]> {
-    if (!(await this.hasDocuments())) return [];
+  async search(query: string, userId: string, topK = 4): Promise<RagSource[]> {
+    if (!(await this.hasDocuments(userId))) return [];
 
+    const apiKey = await this.settings.getGeminiKey(userId);
     const [queryEmbedding] = await this.gemini.embed(
       [query],
       'RETRIEVAL_QUERY',
+      apiKey,
     );
     const vector = `[${queryEmbedding.join(',')}]`;
 
@@ -118,7 +143,9 @@ export class DocumentsService {
              1 - (c."embedding" <=> ${vector}::vector) AS similarity
       FROM "Chunk" c
       JOIN "Document" d ON d."id" = c."documentId"
-      WHERE c."embedding" IS NOT NULL AND d."status" = 'ready'
+      WHERE c."embedding" IS NOT NULL
+        AND d."status" = 'ready'
+        AND d."userId" = ${userId}
       ORDER BY c."embedding" <=> ${vector}::vector
       LIMIT ${topK}
     `);
@@ -132,14 +159,15 @@ export class DocumentsService {
       }));
   }
 
-  /** Cek cepat (dengan cache Redis) apakah ada dokumen di basis pengetahuan. */
-  private async hasDocuments(): Promise<boolean> {
-    const cached = await this.redis.get(DOC_COUNT_CACHE_KEY);
+  /** Cek cepat (dengan cache Redis) apakah user punya dokumen. */
+  private async hasDocuments(userId: string): Promise<boolean> {
+    const cacheKey = this.docCountKey(userId);
+    const cached = await this.redis.get(cacheKey);
     if (cached !== null) return Number(cached) > 0;
     const count = await this.prisma.document.count({
-      where: { status: 'ready' },
+      where: { status: 'ready', userId },
     });
-    await this.redis.setEx(DOC_COUNT_CACHE_KEY, String(count), 300);
+    await this.redis.setEx(cacheKey, String(count), 300);
     return count > 0;
   }
 
