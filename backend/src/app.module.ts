@@ -10,6 +10,7 @@ import { ConversationsModule } from './conversations/conversations.module';
 import { ChatModule } from './chat/chat.module';
 import { DocumentsModule } from './documents/documents.module';
 import { LearningModule } from './learning/learning.module';
+import { ProfileModule } from './profile/profile.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { LearningModule } from './learning/learning.module';
     ChatModule,
     DocumentsModule,
     LearningModule,
+    ProfileModule,
   ],
   controllers: [AppController],
 })

@@ -11,7 +11,11 @@ import {
   todayKey,
 } from './ui';
 
-export default function AttendanceTab() {
+export default function AttendanceTab({
+  enrollmentId,
+}: {
+  enrollmentId?: string;
+}) {
   const [courses, setCourses] = useState<Course[]>([]);
   const [courseId, setCourseId] = useState<string>('');
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
@@ -21,13 +25,13 @@ export default function AttendanceTab() {
 
   useEffect(() => {
     api
-      .listCourses()
+      .listCourses(enrollmentId)
       .then((list) => {
         setCourses(list);
         if (list.length > 0) setCourseId((prev) => prev || list[0].id);
       })
       .catch(() => setCourses([]));
-  }, []);
+  }, [enrollmentId]);
 
   const refresh = useCallback(() => {
     if (!courseId) return;

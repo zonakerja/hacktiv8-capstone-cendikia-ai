@@ -72,6 +72,10 @@ export class CreateCourseDto {
   @ValidateNested({ each: true })
   @Type(() => ScheduleItemDto)
   schedules?: ScheduleItemDto[];
+
+  @IsOptional()
+  @IsUUID()
+  enrollmentId?: string;
 }
 
 export class UpdateCourseDto extends CreateCourseDto {
@@ -191,6 +195,83 @@ export class UpsertAttendanceDto {
   note?: string;
 }
 
+// ---------- Aktivitas non-akademik ----------
+
+export const ACTIVITY_CATEGORIES = [
+  'organisasi',
+  'olahraga',
+  'kerja',
+  'les',
+  'ibadah',
+  'komunitas',
+  'lainnya',
+];
+
+export class CreateActivityDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  name: string;
+
+  @IsIn(ACTIVITY_CATEGORIES)
+  category: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(7)
+  dayOfWeek: number;
+
+  @Matches(TIME_PATTERN, { message: 'startTime harus format HH:MM' })
+  startTime: string;
+
+  @Matches(TIME_PATTERN, { message: 'endTime harus format HH:MM' })
+  endTime: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  location?: string;
+
+  @IsOptional()
+  @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'color harus format hex #RRGGBB' })
+  color?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  notes?: string;
+
+  @IsOptional()
+  @IsUUID()
+  enrollmentId?: string;
+}
+
+export class UpdateActivityDto extends CreateActivityDto {
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  declare name: string;
+
+  @IsOptional()
+  @IsIn(ACTIVITY_CATEGORIES)
+  declare category: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(7)
+  declare dayOfWeek: number;
+
+  @IsOptional()
+  @Matches(TIME_PATTERN)
+  declare startTime: string;
+
+  @IsOptional()
+  @Matches(TIME_PATTERN)
+  declare endTime: string;
+}
+
 // ---------- Materi ----------
 
 export class CreateMaterialDto {
@@ -206,6 +287,11 @@ export class CreateMaterialDto {
   @IsOptional()
   @IsUUID()
   courseId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  category?: string;
 }
 
 export class UpdateMaterialDto {
@@ -222,6 +308,11 @@ export class UpdateMaterialDto {
   @IsOptional()
   @IsUUID()
   courseId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  category?: string;
 }
 
 export class EnrichMaterialDto {

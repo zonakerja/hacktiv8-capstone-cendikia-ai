@@ -1,44 +1,81 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   BookMarked,
-  CalendarDays,
   CalendarRange,
   ClipboardCheck,
   GraduationCap,
   LayoutDashboard,
   ListTodo,
   TrendingUp,
+  UserRound,
 } from 'lucide-react';
+import { api } from '../../api';
+import type { Enrollment } from '../../types';
 import DashboardTab from './DashboardTab';
-import CalendarTab from './CalendarTab';
 import ScheduleTab from './ScheduleTab';
 import TasksTab from './TasksTab';
 import AttendanceTab from './AttendanceTab';
 import MaterialsTab from './MaterialsTab';
 import GpaTab from './GpaTab';
+import ProfileTab from './ProfileTab';
+import { LEVEL_LABELS } from './ui';
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'calendar', label: 'Kalender', icon: CalendarDays },
   { id: 'schedule', label: 'Jadwal', icon: CalendarRange },
   { id: 'tasks', label: 'Tugas & Ujian', icon: ListTodo },
   { id: 'attendance', label: 'Kehadiran', icon: ClipboardCheck },
   { id: 'materials', label: 'Materi', icon: BookMarked },
   { id: 'gpa', label: 'IPK Tracker', icon: TrendingUp },
+  { id: 'profile', label: 'Profil', icon: UserRound },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
 
+const ENROLLMENT_STORAGE_KEY = 'cendekia:active-enrollment';
+
 export default function LearningPage() {
   const [tab, setTab] = useState<TabId>('dashboard');
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
+  const [enrollmentId, setEnrollmentId] = useState<string | undefined>(
+    () => localStorage.getItem(ENROLLMENT_STORAGE_KEY) || undefined,
+  );
+
+  const refreshEnrollments = useCallback(async () => {
+    try {
+      const data = await api.getProfile();
+      setEnrollments(data.enrollments);
+      // Bersihkan pilihan yang sudah tidak ada.
+      const stored = localStorage.getItem(ENROLLMENT_STORAGE_KEY);
+      if (stored && !data.enrollments.some((e) => e.id === stored)) {
+        localStorage.removeItem(ENROLLMENT_STORAGE_KEY);
+        setEnrollmentId(undefined);
+      }
+    } catch {
+      setEnrollments([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshEnrollments();
+  }, [refreshEnrollments]);
+
+  const changeEnrollment = (value: string) => {
+    const next = value || undefined;
+    setEnrollmentId(next);
+    if (next) localStorage.setItem(ENROLLMENT_STORAGE_KEY, next);
+    else localStorage.removeItem(ENROLLMENT_STORAGE_KEY);
+  };
+
+  const tabKey = enrollmentId ?? 'all';
 
   return (
     <div className="flex h-full flex-col bg-slate-100">
       {/* Header */}
       <header className="border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pt-4 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 pt-4 sm:px-6">
           <Link
             to="/"
             className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand-700"
@@ -59,6 +96,28 @@ export default function LearningPage() {
               </p>
             </div>
           </div>
+
+          {/* Selector jenjang / kampus */}
+          {enrollments.length > 0 && (
+            <div className="ml-auto flex items-center gap-2">
+              <label className="text-xs font-semibold text-slate-400">
+                Jenjang
+              </label>
+              <select
+                value={enrollmentId ?? ''}
+                onChange={(e) => changeEnrollment(e.target.value)}
+                className="max-w-[240px] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none transition-colors focus:border-brand-400"
+              >
+                <option value="">🌐 Semua Jenjang</option>
+                {enrollments.map((enr) => (
+                  <option key={enr.id} value={enr.id}>
+                    {LEVEL_LABELS[enr.level] ?? enr.level} — {enr.institution}
+                    {enr.isCurrent ? ' ⭐' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
         {/* Tab bar */}
@@ -83,13 +142,29 @@ export default function LearningPage() {
       {/* Konten tab */}
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-          {tab === 'dashboard' && <DashboardTab onNavigate={setTab} />}
-          {tab === 'calendar' && <CalendarTab />}
-          {tab === 'schedule' && <ScheduleTab />}
-          {tab === 'tasks' && <TasksTab />}
-          {tab === 'attendance' && <AttendanceTab />}
-          {tab === 'materials' && <MaterialsTab />}
-          {tab === 'gpa' && <GpaTab />}
+          {tab === 'dashboard' && (
+            <DashboardTab
+              key={tabKey}
+              enrollmentId={enrollmentId}
+              onNavigate={setTab}
+            />
+          )}
+          {tab === 'schedule' && (
+            <ScheduleTab key={tabKey} enrollmentId={enrollmentId} />
+          )}
+          {tab === 'tasks' && (
+            <TasksTab key={tabKey} enrollmentId={enrollmentId} />
+          )}
+          {tab === 'attendance' && (
+            <AttendanceTab key={tabKey} enrollmentId={enrollmentId} />
+          )}
+          {tab === 'materials' && (
+            <MaterialsTab key={tabKey} enrollmentId={enrollmentId} />
+          )}
+          {tab === 'gpa' && <GpaTab key={tabKey} enrollmentId={enrollmentId} />}
+          {tab === 'profile' && (
+            <ProfileTab onEnrollmentsChanged={refreshEnrollments} />
+          )}
         </div>
       </div>
     </div>

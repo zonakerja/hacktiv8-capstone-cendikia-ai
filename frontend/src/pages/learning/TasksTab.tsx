@@ -31,7 +31,11 @@ function defaultDue(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export default function TasksTab() {
+export default function TasksTab({
+  enrollmentId,
+}: {
+  enrollmentId?: string;
+}) {
   const [tasks, setTasks] = useState<LearningTask[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [filter, setFilter] = useState('semua');
@@ -48,8 +52,8 @@ export default function TasksTab() {
 
   const refresh = useCallback(() => {
     api.listTasks().then(setTasks).catch(() => setTasks([]));
-    api.listCourses().then(setCourses).catch(() => setCourses([]));
-  }, []);
+    api.listCourses(enrollmentId).then(setCourses).catch(() => setCourses([]));
+  }, [enrollmentId]);
 
   useEffect(refresh, [refresh]);
 

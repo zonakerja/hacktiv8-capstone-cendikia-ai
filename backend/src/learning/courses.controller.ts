@@ -8,6 +8,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard, AuthUser } from '../auth/auth.guard';
@@ -25,8 +26,11 @@ export class CoursesController {
   constructor(private readonly courses: CoursesService) {}
 
   @Get()
-  findAll(@CurrentUser() user: AuthUser) {
-    return this.courses.findAll(user.id);
+  findAll(
+    @CurrentUser() user: AuthUser,
+    @Query('enrollmentId') enrollmentId?: string,
+  ) {
+    return this.courses.findAll(user.id, enrollmentId || undefined);
   }
 
   @Post()

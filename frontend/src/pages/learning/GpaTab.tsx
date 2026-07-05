@@ -3,12 +3,15 @@ import {
   Award,
   Loader2,
   Plus,
+  RotateCcw,
+  Settings2,
   Trash2,
   TrendingUp,
   Wand2,
+  X,
 } from 'lucide-react';
 import { api } from '../../api';
-import type { GpaData, GradeComponentData } from '../../types';
+import type { GpaData, GradeComponentData, GradeScaleItem } from '../../types';
 import {
   btnGhost,
   btnPrimary,
@@ -36,15 +39,22 @@ const LETTER_CLS: Record<string, string> = {
   E: 'bg-rose-600 text-white',
 };
 
-export default function GpaTab() {
+export default function GpaTab({ enrollmentId }: { enrollmentId?: string }) {
   const [gpa, setGpa] = useState<GpaData | null>(null);
   const [edits, setEdits] = useState<Record<string, GradeComponentData[]>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Editor skala nilai
+  const [scaleOpen, setScaleOpen] = useState(false);
+  const [scaleRows, setScaleRows] = useState<GradeScaleItem[]>([]);
+  const [scaleIsCustom, setScaleIsCustom] = useState(false);
+  const [scaleSaving, setScaleSaving] = useState(false);
+  const [scaleError, setScaleError] = useState<string | null>(null);
+
   const load = useCallback(async () => {
     try {
-      const data = await api.getGpa();
+      const data = await api.getGpa(enrollmentId);
       setGpa(data);
       const initial: Record<string, GradeComponentData[]> = {};
       for (const course of data.courses) {
@@ -59,7 +69,7 @@ export default function GpaTab() {
     } catch {
       setGpa(null);
     }
-  }, []);
+  }, [enrollmentId]);
 
   useEffect(() => {
     load();
@@ -108,6 +118,57 @@ export default function GpaTab() {
     }
   };
 
+  // ---------- Skala nilai ----------
+
+  const openScaleEditor = async () => {
+    try {
+      const data = await api.getGradeScale();
+      setScaleRows(data.scale.map((s) => ({ ...s })));
+      setScaleIsCustom(data.isCustom);
+      setScaleError(null);
+      setScaleOpen(true);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const saveScale = async () => {
+    setScaleSaving(true);
+    setScaleError(null);
+    try {
+      const cleaned = scaleRows.map((r) => ({
+        letter: r.letter.trim().toUpperCase(),
+        min: Number(r.min),
+        point: Number(r.point),
+      }));
+      if (cleaned.some((r) => !r.letter)) {
+        throw new Error('Huruf mutu tidak boleh kosong');
+      }
+      await api.setGradeScale(cleaned);
+      setScaleOpen(false);
+      await load();
+    } catch (err) {
+      setScaleError((err as Error).message);
+    } finally {
+      setScaleSaving(false);
+    }
+  };
+
+  const resetScale = async () => {
+    setScaleSaving(true);
+    setScaleError(null);
+    try {
+      const data = await api.resetGradeScale();
+      setScaleRows(data.scale.map((s) => ({ ...s })));
+      setScaleIsCustom(false);
+      await load();
+    } catch (err) {
+      setScaleError((err as Error).message);
+    } finally {
+      setScaleSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header IPK */}
@@ -136,14 +197,21 @@ export default function GpaTab() {
             <div className="mt-1.5 flex flex-wrap justify-end gap-1">
               {gpa.scale.map((s) => (
                 <span
-                  key={s.letter}
+                  key={`${s.letter}-${s.min}`}
                   className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold"
-                  title={`≥ ${s.min}`}
+                  title={`≥ ${s.min} → bobot ${s.point}`}
                 >
                   {s.letter} ≥ {s.min}
                 </span>
               ))}
             </div>
+            <button
+              onClick={openScaleEditor}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3.5 py-1.5 text-xs font-bold backdrop-blur transition-colors hover:bg-white/30"
+            >
+              <Settings2 className="h-3.5 w-3.5" />
+              Atur Skala Nilai
+            </button>
           </div>
         </div>
       </section>
@@ -353,6 +421,150 @@ export default function GpaTab() {
           </section>
         );
       })}
+
+      {/* Modal editor skala nilai */}
+      {scaleOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+          onClick={() => setScaleOpen(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-extrabold text-slate-900">
+                Skala Nilai
+              </h3>
+              <button
+                onClick={() => setScaleOpen(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-slate-400">
+              Atur rentang nilai angka, huruf mutu, dan bobotnya. Rentang tiap
+              huruf berlaku dari nilai minimumnya hingga batas huruf di
+              atasnya.
+              {scaleIsCustom && ' (Sedang memakai skala kustom)'}
+            </p>
+
+            <div className="mt-4">
+              <div className="grid grid-cols-[1fr_1fr_1fr_2rem] gap-2 px-1 pb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                <span>Huruf</span>
+                <span>Nilai Minimum</span>
+                <span>Bobot (0-4)</span>
+                <span />
+              </div>
+              <div className="space-y-2">
+                {scaleRows.map((row, i) => (
+                  <div
+                    key={i}
+                    className="grid grid-cols-[1fr_1fr_1fr_2rem] items-center gap-2"
+                  >
+                    <input
+                      value={row.letter}
+                      onChange={(e) =>
+                        setScaleRows((rows) =>
+                          rows.map((r, j) =>
+                            j === i ? { ...r, letter: e.target.value } : r,
+                          ),
+                        )
+                      }
+                      className={`${inputCls} !py-2 text-center text-sm font-extrabold`}
+                      placeholder="A"
+                      maxLength={4}
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={row.min}
+                      onChange={(e) =>
+                        setScaleRows((rows) =>
+                          rows.map((r, j) =>
+                            j === i ? { ...r, min: Number(e.target.value) } : r,
+                          ),
+                        )
+                      }
+                      className={`${inputCls} !py-2 text-center text-sm font-bold`}
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      max={4}
+                      step={0.1}
+                      value={row.point}
+                      onChange={(e) =>
+                        setScaleRows((rows) =>
+                          rows.map((r, j) =>
+                            j === i
+                              ? { ...r, point: Number(e.target.value) }
+                              : r,
+                          ),
+                        )
+                      }
+                      className={`${inputCls} !py-2 text-center text-sm font-bold`}
+                    />
+                    <button
+                      onClick={() =>
+                        setScaleRows((rows) => rows.filter((_, j) => j !== i))
+                      }
+                      disabled={scaleRows.length <= 2}
+                      className="rounded-lg p-1.5 text-slate-300 hover:text-rose-500 disabled:opacity-30"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <button
+                onClick={() =>
+                  setScaleRows((rows) => [
+                    ...rows,
+                    { letter: '', min: 0, point: 0 },
+                  ])
+                }
+                className={`${btnGhost} mt-3 !px-3 !py-2 text-xs`}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Tingkat
+              </button>
+            </div>
+
+            {scaleError && (
+              <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">
+                {scaleError}
+              </p>
+            )}
+
+            <div className="mt-5 flex items-center justify-between gap-2">
+              <button
+                onClick={resetScale}
+                disabled={scaleSaving}
+                className={`${btnGhost} !px-3 text-xs`}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Reset Default
+              </button>
+              <div className="flex gap-2">
+                <button onClick={() => setScaleOpen(false)} className={btnGhost}>
+                  Batal
+                </button>
+                <button
+                  onClick={saveScale}
+                  disabled={scaleSaving}
+                  className={btnPrimary}
+                >
+                  {scaleSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Simpan Skala
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

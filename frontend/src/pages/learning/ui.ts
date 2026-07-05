@@ -41,6 +41,39 @@ export const ATTENDANCE_META: Record<string, { label: string; cls: string; activ
   },
 };
 
+export const LEVEL_LABELS: Record<string, string> = {
+  sd: 'SD',
+  smp: 'SMP',
+  sma: 'SMA',
+  smk: 'SMK',
+  d3: 'D3',
+  d4: 'D4',
+  s1: 'S1',
+  s2: 'S2',
+  s3: 'S3',
+  lainnya: 'Lainnya',
+};
+
+export const ENROLLMENT_STATUS_LABELS: Record<string, string> = {
+  aktif: 'Aktif',
+  lulus: 'Lulus',
+  cuti: 'Cuti',
+  selesai: 'Selesai',
+};
+
+export const ACTIVITY_CATEGORY_META: Record<
+  string,
+  { label: string; cls: string }
+> = {
+  organisasi: { label: 'Organisasi', cls: 'bg-blue-100 text-blue-700' },
+  olahraga: { label: 'Olahraga', cls: 'bg-emerald-100 text-emerald-700' },
+  kerja: { label: 'Kerja', cls: 'bg-slate-200 text-slate-700' },
+  les: { label: 'Les/Kursus', cls: 'bg-amber-100 text-amber-700' },
+  ibadah: { label: 'Ibadah', cls: 'bg-teal-100 text-teal-700' },
+  komunitas: { label: 'Komunitas', cls: 'bg-pink-100 text-pink-700' },
+  lainnya: { label: 'Lainnya', cls: 'bg-slate-100 text-slate-600' },
+};
+
 export const COMPONENT_SOURCES = [
   { value: 'manual', label: 'Manual' },
   { value: 'kehadiran', label: 'Otomatis: Kehadiran' },

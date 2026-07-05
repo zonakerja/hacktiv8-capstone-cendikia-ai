@@ -10,24 +10,76 @@ import {
 import { api } from '../../api';
 import type { DashboardData } from '../../types';
 import type { TabId } from './LearningPage';
-import { cardCls, deadlineBadge, fmtDateTime, TASK_TYPE_META } from './ui';
+import CalendarSection from './CalendarTab';
+import {
+  ACTIVITY_CATEGORY_META,
+  cardCls,
+  deadlineBadge,
+  fmtDateTime,
+  TASK_TYPE_META,
+} from './ui';
+
+interface TodayItem {
+  key: string;
+  name: string;
+  color: string;
+  startTime: string;
+  endTime: string;
+  location?: string | null;
+  chip: { label: string; cls: string };
+}
 
 export default function DashboardTab({
+  enrollmentId,
   onNavigate,
 }: {
+  enrollmentId?: string;
   onNavigate: (tab: TabId) => void;
 }) {
   const [data, setData] = useState<DashboardData | null>(null);
 
   useEffect(() => {
-    api.getDashboard().then(setData).catch(() => setData(null));
-  }, []);
+    api
+      .getDashboard(enrollmentId)
+      .then(setData)
+      .catch(() => setData(null));
+  }, [enrollmentId]);
 
   if (!data) {
-    return <p className="py-10 text-center text-sm text-slate-400">Memuat dashboard...</p>;
+    return (
+      <p className="py-10 text-center text-sm text-slate-400">
+        Memuat dashboard...
+      </p>
+    );
   }
 
-  const { stats, todaySchedule, upcomingTasks } = data;
+  const { stats, todaySchedule, todayActivities, upcomingTasks } = data;
+
+  // Gabungkan jadwal kuliah + aktivitas non-akademik hari ini.
+  const todayItems: TodayItem[] = [
+    ...todaySchedule.map((item) => ({
+      key: `course-${item.id}`,
+      name: item.course.name,
+      color: item.course.color,
+      startTime: item.startTime,
+      endTime: item.endTime,
+      location: item.course.room,
+      chip:
+        item.type === 'praktikum'
+          ? { label: 'Praktikum', cls: 'bg-emerald-100 text-emerald-700' }
+          : { label: 'Kuliah', cls: 'bg-brand-100 text-brand-700' },
+    })),
+    ...todayActivities.map((act) => ({
+      key: `activity-${act.id}`,
+      name: act.name,
+      color: act.color,
+      startTime: act.startTime,
+      endTime: act.endTime,
+      location: act.location,
+      chip:
+        ACTIVITY_CATEGORY_META[act.category] ?? ACTIVITY_CATEGORY_META.lainnya,
+    })),
+  ].sort((a, b) => a.startTime.localeCompare(b.startTime));
 
   const statCards = [
     {
@@ -51,17 +103,16 @@ export default function DashboardTab({
     },
     {
       label: 'Kehadiran',
-      value:
-        stats.attendanceRate !== null ? `${stats.attendanceRate}%` : '—',
+      value: stats.attendanceRate !== null ? `${stats.attendanceRate}%` : '—',
       sub: stats.attendanceRate !== null ? 'tingkat hadir' : 'belum tercatat',
       icon: ClipboardCheck,
       accent: 'from-emerald-500 to-teal-600',
       tab: 'attendance' as TabId,
     },
     {
-      label: 'Kelas Hari Ini',
-      value: String(todaySchedule.length),
-      sub: todaySchedule.length > 0 ? 'sesi terjadwal' : 'tidak ada kelas 🎉',
+      label: 'Agenda Hari Ini',
+      value: String(todayItems.length),
+      sub: todayItems.length > 0 ? 'kelas & aktivitas' : 'tidak ada agenda 🎉',
       icon: CalendarClock,
       accent: 'from-amber-500 to-orange-600',
       tab: 'schedule' as TabId,
@@ -93,51 +144,48 @@ export default function DashboardTab({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Jadwal hari ini */}
+        {/* Agenda hari ini: kuliah + aktivitas non-akademik */}
         <section className={cardCls}>
           <h2 className="flex items-center gap-2 text-[15px] font-extrabold text-slate-800">
             <CalendarClock className="h-4 w-4 text-brand-600" />
-            Jadwal Hari Ini
+            Agenda Hari Ini
           </h2>
-          {todaySchedule.length === 0 ? (
+          {todayItems.length === 0 ? (
             <p className="mt-4 text-sm text-slate-400">
-              Tidak ada kelas hari ini. Waktu yang pas untuk mencicil tugas! 💪
+              Tidak ada kelas maupun aktivitas hari ini. Waktu yang pas untuk
+              mencicil tugas! 💪
             </p>
           ) : (
             <ul className="mt-4 space-y-2.5">
-              {todaySchedule.map((item) => (
+              {todayItems.map((item) => (
                 <li
-                  key={item.id}
+                  key={item.key}
                   className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-3"
                 >
                   <span
                     className="h-10 w-1.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: item.course.color }}
+                    style={{ backgroundColor: item.color }}
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-slate-800">
-                      {item.course.name}
+                      {item.name}
                     </p>
                     <p className="flex items-center gap-2 text-xs text-slate-500">
                       <span className="font-semibold">
                         {item.startTime}–{item.endTime}
                       </span>
-                      {item.course.room && (
+                      {item.location && (
                         <span className="inline-flex items-center gap-0.5">
                           <MapPin className="h-3 w-3" />
-                          {item.course.room}
+                          {item.location}
                         </span>
                       )}
                     </p>
                   </div>
                   <span
-                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                      item.type === 'praktikum'
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-brand-100 text-brand-700'
-                    }`}
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${item.chip.cls}`}
                   >
-                    {item.type === 'praktikum' ? 'Praktikum' : 'Kuliah'}
+                    {item.chip.label}
                   </span>
                 </li>
               ))}
@@ -159,7 +207,8 @@ export default function DashboardTab({
             <ul className="mt-4 space-y-2.5">
               {upcomingTasks.map((task) => {
                 const badge = deadlineBadge(task.dueDate);
-                const typeMeta = TASK_TYPE_META[task.type] ?? TASK_TYPE_META.tugas;
+                const typeMeta =
+                  TASK_TYPE_META[task.type] ?? TASK_TYPE_META.tugas;
                 return (
                   <li
                     key={task.id}
@@ -198,6 +247,9 @@ export default function DashboardTab({
           )}
         </section>
       </div>
+
+      {/* Kalender + visualisasi deadline (digabung ke dashboard) */}
+      <CalendarSection />
     </div>
   );
 }

@@ -80,9 +80,63 @@ export interface Course {
   lecturer?: string | null;
   room?: string | null;
   color: string;
+  enrollmentId?: string | null;
+  enrollment?: { id: string; institution: string; level: string } | null;
   schedules: CourseSchedule[];
   components: GradeComponentData[];
   _count?: { tasks: number; attendances: number; materials: number };
+}
+
+// ---------- Profil & jenjang ----------
+
+export interface StudentProfile {
+  userId: string;
+  fullName?: string | null;
+  phone?: string | null;
+  birthDate?: string | null;
+  bio?: string | null;
+}
+
+export interface Enrollment {
+  id: string;
+  institution: string;
+  level: string;
+  major?: string | null;
+  studentNumber?: string | null;
+  startYear?: number | null;
+  endYear?: number | null;
+  status: string;
+  isCurrent: boolean;
+  _count?: { courses: number; activities: number };
+}
+
+// ---------- Aktivitas non-akademik ----------
+
+export interface Activity {
+  id: string;
+  name: string;
+  category: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  location?: string | null;
+  color: string;
+  notes?: string | null;
+  enrollmentId?: string | null;
+}
+
+// ---------- Skala nilai ----------
+
+export interface GradeScaleItem {
+  letter: string;
+  min: number;
+  point: number;
+}
+
+export interface GradeScaleData {
+  scale: GradeScaleItem[];
+  isCustom: boolean;
+  defaultScale: GradeScaleItem[];
 }
 
 export interface CourseRef {
@@ -119,6 +173,7 @@ export interface MaterialData {
   summary?: string | null;
   courseId?: string | null;
   course?: CourseRef | null;
+  category?: string | null;
   updatedAt: string;
 }
 
@@ -157,6 +212,7 @@ export interface DashboardData {
   todaySchedule: (CourseSchedule & {
     course: CourseRef & { room?: string | null; lecturer?: string | null };
   })[];
+  todayActivities: Activity[];
   upcomingTasks: LearningTask[];
   stats: {
     pendingTasks: number;

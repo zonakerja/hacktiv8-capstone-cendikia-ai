@@ -1,10 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
+export interface GradeScaleItem {
+  min: number;
+  letter: string;
+  point: number;
+}
+
 /**
- * Skala nilai umum perguruan tinggi Indonesia.
+ * Skala nilai default (umum di perguruan tinggi Indonesia).
+ * User dapat mengganti rentangnya lewat pengaturan skala nilai.
  */
-const GRADE_SCALE: { min: number; letter: string; point: number }[] = [
+export const DEFAULT_GRADE_SCALE: GradeScaleItem[] = [
   { min: 85, letter: 'A', point: 4.0 },
   { min: 80, letter: 'AB', point: 3.5 },
   { min: 70, letter: 'B', point: 3.0 },
@@ -13,6 +20,24 @@ const GRADE_SCALE: { min: number; letter: string; point: number }[] = [
   { min: 45, letter: 'D', point: 1.0 },
   { min: 0, letter: 'E', point: 0.0 },
 ];
+
+/** Baca skala nilai kustom dari JSON dengan aman; fallback ke default. */
+export function parseGradeScale(raw: unknown): GradeScaleItem[] {
+  if (Array.isArray(raw)) {
+    const items = raw.filter(
+      (r): r is GradeScaleItem =>
+        !!r &&
+        typeof r.letter === 'string' &&
+        r.letter.trim().length > 0 &&
+        typeof r.min === 'number' &&
+        typeof r.point === 'number',
+    );
+    if (items.length >= 2) {
+      return [...items].sort((a, b) => b.min - a.min);
+    }
+  }
+  return DEFAULT_GRADE_SCALE;
+}
 
 // Pemetaan sumber komponen otomatis → tipe tugas yang dirata-rata.
 const SOURCE_TASK_TYPES: Record<string, string[]> = {
@@ -51,18 +76,34 @@ export class GpaService {
   /**
    * Hitung IPK: nilai akhir tiap matkul dari komponen penilaian
    * (komponen otomatis diambil dari kehadiran & rata-rata nilai
-   * tugas/praktikum/ujian), lalu dibobot SKS.
+   * tugas/praktikum/ujian), lalu dibobot SKS. Skala nilai mengikuti
+   * pengaturan user; bisa difilter per jenjang (enrollment).
    */
-  async compute(userId: string) {
-    const courses = await this.prisma.course.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'asc' },
-      include: {
-        components: { orderBy: { weight: 'desc' } },
-        tasks: { where: { score: { not: null } }, select: { type: true, score: true } },
-        attendances: { select: { status: true } },
-      },
-    });
+  async compute(userId: string, enrollmentId?: string) {
+    const [courses, setting] = await Promise.all([
+      this.prisma.course.findMany({
+        where: {
+          userId,
+          ...(enrollmentId
+            ? { OR: [{ enrollmentId }, { enrollmentId: null }] }
+            : {}),
+        },
+        orderBy: { createdAt: 'asc' },
+        include: {
+          components: { orderBy: { weight: 'desc' } },
+          tasks: {
+            where: { score: { not: null } },
+            select: { type: true, score: true },
+          },
+          attendances: { select: { status: true } },
+        },
+      }),
+      this.prisma.userSetting.findUnique({
+        where: { userId },
+        select: { gradeScale: true },
+      }),
+    ]);
+    const scale = parseGradeScale(setting?.gradeScale);
 
     const results: CourseGpaResult[] = courses.map((course) => {
       const attendanceRate = this.attendanceRate(
@@ -106,7 +147,9 @@ export class GpaService {
           : null;
       const grade =
         finalScore !== null
-          ? GRADE_SCALE.find((g) => finalScore >= g.min) ?? null
+          ? scale.find((g) => finalScore >= g.min) ??
+            scale[scale.length - 1] ??
+            null
           : null;
 
       return {
@@ -143,7 +186,7 @@ export class GpaService {
       totalSks: results.reduce((a, r) => a + r.sks, 0),
       gradedSks: totalSks,
       courses: results,
-      scale: GRADE_SCALE,
+      scale,
     };
   }
 

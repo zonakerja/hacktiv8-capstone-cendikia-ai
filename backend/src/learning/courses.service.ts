@@ -10,13 +10,20 @@ import {
 export class CoursesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  findAll(userId: string) {
+  findAll(userId: string, enrollmentId?: string) {
     return this.prisma.course.findMany({
-      where: { userId },
+      where: {
+        userId,
+        // Matkul tanpa jenjang tetap tampil di semua konteks.
+        ...(enrollmentId
+          ? { OR: [{ enrollmentId }, { enrollmentId: null }] }
+          : {}),
+      },
       orderBy: { createdAt: 'asc' },
       include: {
         schedules: { orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }] },
         components: { orderBy: { weight: 'desc' } },
+        enrollment: { select: { id: true, institution: true, level: true } },
         _count: { select: { tasks: true, attendances: true, materials: true } },
       },
     });

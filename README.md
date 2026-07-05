@@ -32,13 +32,13 @@
 
 | Fitur | Deskripsi |
 |---|---|
-| 📊 **Dashboard** | Ringkasan IPK, tugas pending, tingkat kehadiran, dan jadwal kelas hari ini |
-| 🗓️ **Kalender & Visualisasi Deadline** | Kalender bulanan dengan penanda deadline + badge urgensi (Terlambat / Hari ini / Besok / H-x) |
-| 📅 **Jadwal Kuliah** | CRUD mata kuliah (SKS, dosen, ruang, warna) dengan sesi mingguan kuliah/praktikum |
+| 👤 **Profil & Multi-Jenjang** | Data diri siswa/mahasiswa + kelola banyak **jenjang pendidikan** (SMA → kuliah, bahkan 2 kampus sekaligus). Selector jenjang memfilter jadwal, matkul, aktivitas, dan IPK per jenjang |
+| 📊 **Dashboard + Kalender** | Ringkasan IPK, tugas pending, kehadiran, agenda hari ini (kuliah + aktivitas), plus kalender bulanan dengan penanda deadline & badge urgensi (Terlambat / Hari ini / Besok / H-x) |
+| 📅 **Jadwal Kuliah & Non-Akademik** | CRUD mata kuliah (SKS, dosen, ruang, warna) dengan sesi mingguan kuliah/praktikum + **aktivitas non-akademik** (organisasi, olahraga, kerja, les, ibadah, komunitas) dalam satu grid mingguan |
 | ✅ **Pengingat Tugas, Praktikum & Ujian** | Kelola tugas/praktikum/kuis/proyek/ujian dengan deadline, status, dan nilai |
 | 🕐 **Kehadiran** | Catat hadir/izin/sakit/alpa per pertemuan — terhubung otomatis ke komponen nilai |
-| 📚 **Materi + AI** | Simpan catatan kuliah (ketik manual atau **upload dokumen** .pdf/.txt/.md), lalu perkaya dengan AI: **Ringkas**, **Buat Kuis**, **Flashcard**, dan **Kirim ke Notebook** (di-embed sebagai sumber RAG!) |
-| 📈 **IPK Tracker** | Komponen penilaian per matkul (bobot %) — nilai bisa manual atau **otomatis** dari kehadiran / rata-rata tugas / praktikum / ujian → nilai akhir, huruf mutu (A–E), dan IPK tertimbang SKS |
+| 📚 **Materi Terfolder + AI** | Materi terisolasi per mata kuliah, plus folder **Catatan Umum** dan **folder custom** (mis. Beasiswa, TOEFL). Ketik manual atau **upload dokumen** .pdf/.txt/.md, lalu perkaya dengan AI: **Ringkas**, **Buat Kuis**, **Flashcard**, dan **Kirim ke Notebook** |
+| 📈 **IPK Tracker** | Komponen penilaian per matkul (bobot %) — nilai manual atau **otomatis** dari kehadiran / tugas / praktikum / ujian → nilai akhir, huruf mutu, dan IPK tertimbang SKS. **Skala nilai bisa diatur sendiri** (rentang angka, huruf, dan bobot 0–4) |
 
 ## 🔐 Akun Demo Default
 
@@ -147,8 +147,13 @@ Semua endpoint (kecuali `/api/health` dan `/api/auth/*`) membutuhkan session log
 | `POST` | `/api/documents/upload` | Unggah sumber Notebook (multipart, maks 10 MB) |
 | `POST` | `/api/learning/materials/upload` | Upload dokumen menjadi materi (ekstrak teks) |
 | `DELETE` | `/api/documents/:id` | Hapus dokumen |
-| `GET` | `/api/learning/dashboard` | Jadwal hari ini, deadline terdekat, statistik |
-| `GET` | `/api/learning/gpa` | Kalkulasi IPK + rincian komponen per matkul |
+| `GET/PUT` | `/api/profile` | Data diri siswa/mahasiswa |
+| `POST/PATCH/DELETE` | `/api/profile/enrollments[/:id]` | Kelola jenjang pendidikan (multi-jenjang/kampus) |
+| `POST` | `/api/profile/enrollments/:id/activate` | Jadikan jenjang sebagai konteks aktif |
+| `GET/PUT/DELETE` | `/api/settings/grade-scale` | Skala nilai kustom (huruf + rentang angka + bobot) |
+| `GET/POST/PATCH/DELETE` | `/api/learning/activities[/:id]` | Aktivitas non-akademik mingguan |
+| `GET` | `/api/learning/dashboard?enrollmentId=` | Agenda hari ini, deadline terdekat, statistik |
+| `GET` | `/api/learning/gpa?enrollmentId=` | Kalkulasi IPK + rincian komponen per matkul |
 | `GET/POST/PATCH/DELETE` | `/api/learning/courses[/:id]` | CRUD mata kuliah + jadwal mingguan |
 | `PUT` | `/api/learning/courses/:id/components` | Atur komponen penilaian |
 | `GET/POST/PATCH/DELETE` | `/api/learning/tasks[/:id]` | CRUD tugas/praktikum/kuis/proyek/ujian |

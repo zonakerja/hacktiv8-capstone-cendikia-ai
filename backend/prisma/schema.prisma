@@ -25,12 +25,15 @@ model User {
   sessions      Session[]
   accounts      Account[]
   setting       UserSetting?
+  profile       Profile?
+  enrollments   Enrollment[]
   conversations Conversation[]
   documents     Document[]
   courses       Course[]
   tasks         Task[]
   attendances   Attendance[]
   materials     Material[]
+  activities    Activity[]
 
   @@unique([email])
   @@map("user")
@@ -81,12 +84,65 @@ model Verification {
   @@map("verification")
 }
 
-// Pengaturan per-user (Gemini API Key pribadi)
+// Pengaturan per-user (Gemini API Key pribadi + skala nilai kustom)
 model UserSetting {
   userId       String   @id
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   geminiApiKey String?
+  gradeScale   Json? // skala nilai kustom: [{ letter, min, point }]
   updatedAt    DateTime @updatedAt
+}
+
+// Data diri siswa/mahasiswa
+model Profile {
+  userId    String    @id
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName  String?
+  phone     String?
+  birthDate DateTime?
+  bio       String?
+  updatedAt DateTime  @updatedAt
+}
+
+// Jenjang pendidikan / institusi — bisa lebih dari satu
+// (mis. SMA lalu kuliah, atau kuliah di 2 kampus sekaligus).
+model Enrollment {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institution   String // nama sekolah / kampus
+  level         String   @default("s1") // sd|smp|sma|smk|d3|d4|s1|s2|s3|lainnya
+  major         String? // jurusan / program studi
+  studentNumber String? // NIS / NIM
+  startYear     Int?
+  endYear       Int?
+  status        String   @default("aktif") // aktif | lulus | cuti | selesai
+  isCurrent     Boolean  @default(false) // konteks yang sedang dipakai
+  createdAt     DateTime @default(now())
+
+  courses    Course[]
+  activities Activity[]
+
+  @@index([userId])
+}
+
+// Aktivitas non-akademik mingguan (organisasi, olahraga, kerja, les, dll.)
+model Activity {
+  id           String      @id @default(uuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enrollmentId String?
+  enrollment   Enrollment? @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  name         String
+  category     String      @default("lainnya") // organisasi|olahraga|kerja|les|ibadah|komunitas|lainnya
+  dayOfWeek    Int // 1 = Senin ... 7 = Minggu
+  startTime    String
+  endTime      String
+  location     String?
+  color        String      @default("#f59e0b")
+  notes        String?
+
+  @@index([userId])
 }
 
 // ==========================================================
@@ -152,11 +208,13 @@ model Chunk {
 // LEARNING MANAGER
 // ==========================================================
 
-// Mata kuliah
+// Mata kuliah / mata pelajaran (opsional terikat ke satu jenjang)
 model Course {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id           String      @id @default(uuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enrollmentId String?
+  enrollment   Enrollment? @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
   name      String
   code      String?
   sks       Int      @default(2)
@@ -234,13 +292,15 @@ model GradeComponent {
   @@index([courseId])
 }
 
-// Materi kuliah tersimpan (dapat diperkaya AI)
+// Materi kuliah tersimpan (dapat diperkaya AI).
+// Folder: per matkul (courseId), custom (category), atau Catatan Umum (keduanya kosong).
 model Material {
   id        String   @id @default(uuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   courseId  String?
   course    Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  category  String? // nama folder custom
   title     String
   content   String
   summary   String? // ringkasan hasil AI

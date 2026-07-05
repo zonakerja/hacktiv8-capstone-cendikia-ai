@@ -25,7 +25,8 @@ const MONTH_NAMES = [
   'Desember',
 ];
 
-export default function CalendarTab() {
+/** Kalender bulanan + visualisasi deadline — ditampilkan di Dashboard. */
+export default function CalendarSection() {
   const [tasks, setTasks] = useState<LearningTask[]>([]);
   const [cursor, setCursor] = useState(() => {
     const now = new Date();
