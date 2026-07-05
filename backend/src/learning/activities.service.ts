@@ -1,10 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CoursesService } from './courses.service';
 import { CreateActivityDto, UpdateActivityDto } from './dto/learning.dto';
 
 @Injectable()
 export class ActivitiesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly courses: CoursesService,
+  ) {}
 
   findAll(userId: string, enrollmentId?: string) {
     return this.prisma.activity.findMany({
@@ -19,12 +23,39 @@ export class ActivitiesService {
     });
   }
 
-  create(userId: string, dto: CreateActivityDto) {
+  async create(userId: string, dto: CreateActivityDto) {
+    await this.courses.assertNoScheduleConflict(
+      userId,
+      dto.enrollmentId ?? null,
+      [
+        {
+          dayOfWeek: dto.dayOfWeek,
+          startTime: dto.startTime,
+          endTime: dto.endTime,
+        },
+      ],
+    );
     return this.prisma.activity.create({ data: { ...dto, userId } });
   }
 
   async update(id: string, userId: string, dto: UpdateActivityDto) {
     await this.ensureOwned(id, userId);
+    const existing = await this.prisma.activity.findUnique({ where: { id } });
+    if (existing) {
+      // Cek bentrok dengan nilai efektif (field lama + perubahan).
+      await this.courses.assertNoScheduleConflict(
+        userId,
+        dto.enrollmentId ?? existing.enrollmentId ?? null,
+        [
+          {
+            dayOfWeek: dto.dayOfWeek ?? existing.dayOfWeek,
+            startTime: dto.startTime ?? existing.startTime,
+            endTime: dto.endTime ?? existing.endTime,
+          },
+        ],
+        { excludeActivityId: id },
+      );
+    }
     return this.prisma.activity.update({ where: { id }, data: dto });
   }
 

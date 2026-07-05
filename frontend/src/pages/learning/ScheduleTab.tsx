@@ -522,7 +522,7 @@ export default function ScheduleTab({
                   <input
                     type="number"
                     min={1}
-                    max={8}
+                    max={24}
                     value={form.sks}
                     onChange={(e) =>
                       setForm({ ...form, sks: Number(e.target.value) || 1 })

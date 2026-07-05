@@ -44,10 +44,11 @@ export class MaterialsController {
   upload(
     @CurrentUser() user: AuthUser,
     @Body('courseId') courseId?: string,
+    @Body('category') category?: string,
     @UploadedFile() file?: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException('File tidak ditemukan');
-    return this.materials.createFromFile(user.id, file, courseId);
+    return this.materials.createFromFile(user.id, file, courseId, category);
   }
 
   @Patch(':id')

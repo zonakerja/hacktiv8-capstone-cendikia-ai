@@ -235,11 +235,12 @@ export const api = {
     }),
   uploadMaterial: async (
     file: File,
-    courseId?: string,
+    options: { courseId?: string; category?: string } = {},
   ): Promise<MaterialData> => {
     const form = new FormData();
     form.append('file', file);
-    if (courseId) form.append('courseId', courseId);
+    if (options.courseId) form.append('courseId', options.courseId);
+    if (options.category) form.append('category', options.category);
     const res = await fetch(`${BASE}/learning/materials/upload`, {
       method: 'POST',
       body: form,

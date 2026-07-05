@@ -32,12 +32,12 @@
 
 | Fitur | Deskripsi |
 |---|---|
-| 👤 **Profil & Multi-Jenjang** | Data diri siswa/mahasiswa + kelola banyak **jenjang pendidikan** (SMA → kuliah, bahkan 2 kampus sekaligus). Selector jenjang memfilter jadwal, matkul, aktivitas, dan IPK per jenjang |
+| 👤 **Profil & Multi-Jenjang** | Halaman profil tersendiri (`/profile`, diakses dari sidebar): data diri + kelola banyak **jenjang pendidikan** (SMA → kuliah, bahkan 2 kampus sekaligus). Selector jenjang memfilter jadwal, matkul, aktivitas, dan IPK per jenjang |
 | 📊 **Dashboard + Kalender** | Ringkasan IPK, tugas pending, kehadiran, agenda hari ini (kuliah + aktivitas), plus kalender bulanan dengan penanda deadline & badge urgensi (Terlambat / Hari ini / Besok / H-x) |
-| 📅 **Jadwal Kuliah & Non-Akademik** | CRUD mata kuliah (SKS, dosen, ruang, warna) dengan sesi mingguan kuliah/praktikum + **aktivitas non-akademik** (organisasi, olahraga, kerja, les, ibadah, komunitas) dalam satu grid mingguan |
+| 📅 **Jadwal Kuliah & Non-Akademik** | CRUD mata kuliah (SKS maks 24, dosen, ruang, warna) dengan sesi mingguan kuliah/praktikum + **aktivitas non-akademik** (organisasi, olahraga, kerja, les, ibadah, komunitas) dalam satu grid mingguan. **Validasi anti-bentrok**: jadwal yang beririsan dengan matkul/aktivitas lain otomatis ditolak |
 | ✅ **Pengingat Tugas, Praktikum & Ujian** | Kelola tugas/praktikum/kuis/proyek/ujian dengan deadline, status, dan nilai |
 | 🕐 **Kehadiran** | Catat hadir/izin/sakit/alpa per pertemuan — terhubung otomatis ke komponen nilai |
-| 📚 **Materi Terfolder + AI** | Materi terisolasi per mata kuliah, plus folder **Catatan Umum** dan **folder custom** (mis. Beasiswa, TOEFL). Ketik manual atau **upload dokumen** .pdf/.txt/.md, lalu perkaya dengan AI: **Ringkas**, **Buat Kuis**, **Flashcard**, dan **Kirim ke Notebook** |
+| 📚 **Materi Terfolder + AI** | Kartu folder terisolasi per mata kuliah, plus **Catatan Umum** dan **folder custom** (mis. Beasiswa, TOEFL). Ketik manual atau **upload dokumen** .pdf/.txt/.md, lalu perkaya dengan AI: **Ringkas**, **Buat Kuis**, **Flashcard**. Jawaban dari **Chat maupun Notebook** bisa disimpan ke Materi lewat tombol **Simpan ke Materi** |
 | 📈 **IPK Tracker** | Komponen penilaian per matkul (bobot %) — nilai manual atau **otomatis** dari kehadiran / tugas / praktikum / ujian → nilai akhir, huruf mutu, dan IPK tertimbang SKS. **Skala nilai bisa diatur sendiri** (rentang angka, huruf, dan bobot 0–4) |
 
 ## 🔐 Akun Demo Default

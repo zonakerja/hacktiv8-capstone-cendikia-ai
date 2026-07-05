@@ -1,10 +1,18 @@
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
+  ArrowLeft,
   BookMarked,
   BrainCircuit,
-  Database,
+  ChevronRight,
   FileQuestion,
   Folder,
   FolderPlus,
@@ -17,7 +25,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../api';
 import type { Course, MaterialData } from '../../types';
-import { btnGhost, btnPrimary, cardCls, inputCls, selectCls } from './ui';
+import { btnGhost, btnPrimary, cardCls, inputCls } from './ui';
 
 type AiAction = 'ringkas' | 'kuis' | 'flashcard';
 
@@ -27,10 +35,8 @@ const AI_ACTIONS: { id: AiAction; label: string; icon: typeof Sparkles }[] = [
   { id: 'flashcard', label: 'Flashcard', icon: BrainCircuit },
 ];
 
-// Folder aktif: semua | catatan umum | per-matkul | kategori custom
-type FolderId = 'all' | 'general' | `course:${string}` | `cat:${string}`;
-
-const NEW_CATEGORY = '__new__';
+// Folder terpilih: catatan umum, per-matkul, atau kategori custom.
+type FolderId = 'general' | `course:${string}` | `cat:${string}`;
 
 export default function MaterialsTab({
   enrollmentId,
@@ -39,10 +45,9 @@ export default function MaterialsTab({
 }) {
   const [materials, setMaterials] = useState<MaterialData[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
-  const [folder, setFolder] = useState<FolderId>('all');
+  const [folder, setFolder] = useState<FolderId | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [form, setForm] = useState({ title: '', content: '', folder: '' });
-  const [newCategory, setNewCategory] = useState('');
+  const [form, setForm] = useState({ title: '', content: '' });
   const [saving, setSaving] = useState(false);
   const [aiLoading, setAiLoading] = useState<string | null>(null);
   const [aiResult, setAiResult] = useState<{
@@ -73,47 +78,54 @@ export default function MaterialsTab({
     [materials],
   );
 
-  const courseIds = useMemo(() => new Set(courses.map((c) => c.id)), [courses]);
+  const countFor = (id: FolderId) =>
+    materials.filter((m) => matchFolder(m, id)).length;
 
-  const visibleMaterials = materials.filter((m) => {
-    if (folder === 'all') {
-      // Dalam konteks jenjang: sembunyikan materi milik matkul jenjang lain.
-      return !m.courseId || courseIds.has(m.courseId);
-    }
-    if (folder === 'general') return !m.courseId && !m.category;
-    if (folder.startsWith('course:'))
-      return m.courseId === folder.slice(7);
-    if (folder.startsWith('cat:')) return m.category === folder.slice(4);
-    return true;
-  });
+  function matchFolder(m: MaterialData, id: FolderId): boolean {
+    if (id === 'general') return !m.courseId && !m.category;
+    if (id.startsWith('course:')) return m.courseId === id.slice(7);
+    return m.category === id.slice(4);
+  }
+
+  const visibleMaterials = folder
+    ? materials.filter((m) => matchFolder(m, folder))
+    : [];
 
   const selected = materials.find((m) => m.id === selectedId) ?? null;
 
-  const folderToPayload = (
-    value: string,
-  ): { courseId: string | null; category: string | null } => {
-    if (value.startsWith('course:'))
-      return { courseId: value.slice(7), category: null };
-    if (value === NEW_CATEGORY)
-      return { courseId: null, category: newCategory.trim() || null };
-    if (value.startsWith('cat:'))
-      return { courseId: null, category: value.slice(4) };
-    return { courseId: null, category: null }; // Catatan Umum
+  const activeCourse = folder?.startsWith('course:')
+    ? courses.find((c) => c.id === folder.slice(7))
+    : undefined;
+  const folderLabel =
+    folder === 'general'
+      ? 'Catatan Umum'
+      : activeCourse?.name ?? (folder?.startsWith('cat:') ? folder.slice(4) : '');
+
+  /** Payload courseId/category sesuai folder yang sedang dibuka. */
+  const folderPayload = () => ({
+    courseId: folder?.startsWith('course:') ? folder.slice(7) : null,
+    category: folder?.startsWith('cat:') ? folder.slice(4) : null,
+  });
+
+  const openFolder = (id: FolderId) => {
+    setFolder(id);
+    setSelectedId(null);
+    setForm({ title: '', content: '' });
+    setAiResult(null);
+    setNotice(null);
+    setError(null);
   };
 
-  const materialFolderValue = (m: MaterialData): string => {
-    if (m.courseId) return `course:${m.courseId}`;
-    if (m.category) return `cat:${m.category}`;
-    return '';
+  const newCustomFolder = () => {
+    const name = window.prompt(
+      'Nama folder custom baru (cth: Beasiswa, TOEFL):',
+    );
+    if (name?.trim()) openFolder(`cat:${name.trim()}`);
   };
 
   const openNew = () => {
     setSelectedId(null);
-    // Form baru mengikuti folder yang sedang dibuka.
-    const initial =
-      folder === 'all' || folder === 'general' ? '' : (folder as string);
-    setForm({ title: '', content: '', folder: initial });
-    setNewCategory('');
+    setForm({ title: '', content: '' });
     setAiResult(null);
     setNotice(null);
     setError(null);
@@ -121,12 +133,7 @@ export default function MaterialsTab({
 
   const openMaterial = (material: MaterialData) => {
     setSelectedId(material.id);
-    setForm({
-      title: material.title,
-      content: material.content,
-      folder: materialFolderValue(material),
-    });
-    setNewCategory('');
+    setForm({ title: material.title, content: material.content });
     setAiResult(null);
     setNotice(null);
     setError(null);
@@ -137,7 +144,7 @@ export default function MaterialsTab({
     setSaving(true);
     setError(null);
     try {
-      const { courseId, category } = folderToPayload(form.folder);
+      const { courseId, category } = folderPayload();
       if (selectedId) {
         await api.updateMaterial(selectedId, {
           title: form.title,
@@ -191,10 +198,11 @@ export default function MaterialsTab({
     setUploading(true);
     setError(null);
     try {
-      const courseId = folder.startsWith('course:')
-        ? folder.slice(7)
-        : undefined;
-      const created = await api.uploadMaterial(file, courseId);
+      const { courseId, category } = folderPayload();
+      const created = await api.uploadMaterial(file, {
+        courseId: courseId ?? undefined,
+        category: category ?? undefined,
+      });
       await refresh();
       openMaterial(created);
       setNotice(`Dokumen "${created.title}" berhasil dijadikan materi ✓`);
@@ -205,67 +213,108 @@ export default function MaterialsTab({
     }
   };
 
-  const sendToKnowledge = async () => {
-    if (!selectedId) return;
-    setAiLoading('knowledge');
-    setError(null);
-    try {
-      await api.materialToKnowledge(selectedId);
-      setNotice(
-        'Materi berhasil dikirim ke Notebook RAG — tanyakan isinya di halaman Notebook ✓',
-      );
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setAiLoading(null);
-    }
-  };
+  // ================= Tampilan 1: grid kartu folder =================
+  if (!folder) {
+    const folderCards = [
+      {
+        id: 'general' as FolderId,
+        label: 'Catatan Umum',
+        sub: 'Catatan lepas di luar mata kuliah',
+        icon: NotebookText,
+        color: '#64748b',
+      },
+      ...courses.map((c) => ({
+        id: `course:${c.id}` as FolderId,
+        label: c.name,
+        sub: `${c.code ? `${c.code} · ` : ''}${c.sks} SKS`,
+        icon: BookMarked,
+        color: c.color,
+      })),
+      ...customCategories.map((cat) => ({
+        id: `cat:${cat}` as FolderId,
+        label: cat,
+        sub: 'Folder custom',
+        icon: Folder,
+        color: '#f59e0b',
+      })),
+    ];
 
-  const folderChips: { id: FolderId; label: string; color?: string }[] = [
-    { id: 'all', label: 'Semua' },
-    { id: 'general', label: 'Catatan Umum' },
-    ...courses.map((c) => ({
-      id: `course:${c.id}` as FolderId,
-      label: c.name,
-      color: c.color,
-    })),
-    ...customCategories.map((cat) => ({
-      id: `cat:${cat}` as FolderId,
-      label: cat,
-    })),
-  ];
+    return (
+      <div className="space-y-4">
+        <p className="text-sm text-slate-500">
+          Materi terisolasi per folder — pilih mata kuliah, Catatan Umum, atau
+          folder custom-mu.
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {folderCards.map((card) => (
+            <button
+              key={card.id}
+              onClick={() => openFolder(card.id)}
+              className={`${cardCls} group flex items-center gap-3.5 text-left transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md`}
+            >
+              <div
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-md"
+                style={{ backgroundColor: card.color }}
+              >
+                <card.icon className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-extrabold text-slate-800">
+                  {card.label}
+                </p>
+                <p className="truncate text-xs text-slate-400">{card.sub}</p>
+                <p className="mt-0.5 text-[11px] font-bold text-brand-600">
+                  {countFor(card.id)} materi
+                </p>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-brand-500" />
+            </button>
+          ))}
 
+          {/* Buat folder custom */}
+          <button
+            onClick={newCustomFolder}
+            className="flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-200 bg-white/50 p-5 text-sm font-bold text-slate-400 transition-colors hover:border-brand-400 hover:text-brand-600"
+          >
+            <FolderPlus className="h-5 w-5" />
+            Folder Custom Baru
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ================= Tampilan 2: isi folder (terisolasi) =================
   return (
     <div className="space-y-4">
-      {/* Folder: per matkul + catatan umum + custom */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {folderChips.map((chip) => (
-          <button
-            key={chip.id}
-            onClick={() => setFolder(chip.id)}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-              folder === chip.id
-                ? 'bg-brand-600 text-white shadow-sm'
-                : 'bg-white text-slate-500 hover:bg-slate-50'
-            }`}
-          >
-            {chip.color ? (
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: chip.color }}
-              />
-            ) : chip.id === 'general' ? (
-              <NotebookText className="h-3 w-3" />
-            ) : chip.id === 'all' ? null : (
-              <Folder className="h-3 w-3" />
-            )}
-            {chip.label}
-          </button>
-        ))}
+      {/* Header folder */}
+      <div className="flex items-center gap-3">
+        <button
+          onClick={() => setFolder(null)}
+          className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-500 transition-colors hover:bg-white hover:text-brand-700"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Semua Folder
+        </button>
+        <span className="text-slate-300">/</span>
+        <div className="flex items-center gap-2">
+          {activeCourse && (
+            <span
+              className="h-3 w-3 rounded-full"
+              style={{ backgroundColor: activeCourse.color }}
+            />
+          )}
+          <h2 className="text-[15px] font-extrabold text-slate-800">
+            {folderLabel}
+          </h2>
+          <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-bold text-brand-700">
+            {visibleMaterials.length} materi
+          </span>
+        </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
-        {/* Daftar materi */}
+        {/* Daftar materi dalam folder */}
         <section className="space-y-2.5">
           <button onClick={openNew} className={`${btnPrimary} w-full`}>
             <Plus className="h-4 w-4" />
@@ -302,9 +351,8 @@ export default function MaterialsTab({
           {visibleMaterials.length === 0 && (
             <div className={cardCls}>
               <p className="text-center text-sm text-slate-400">
-                {folder === 'all'
-                  ? 'Simpan catatan & materi kuliahmu di sini, lalu perkaya dengan AI.'
-                  : 'Folder ini masih kosong.'}
+                Folder ini masih kosong — tulis materi baru atau upload
+                dokumen.
               </p>
             </div>
           )}
@@ -329,30 +377,11 @@ export default function MaterialsTab({
                 <p className="truncate text-sm font-bold text-slate-800">
                   {material.title}
                 </p>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  {material.course ? (
-                    <span
-                      className="rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
-                      style={{ backgroundColor: material.course.color }}
-                    >
-                      {material.course.name}
-                    </span>
-                  ) : material.category ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
-                      <Folder className="h-2.5 w-2.5" />
-                      {material.category}
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
-                      Catatan Umum
-                    </span>
-                  )}
-                  {material.summary && (
-                    <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700">
-                      ✨ Ada ringkasan
-                    </span>
-                  )}
-                </div>
+                {material.summary && (
+                  <span className="mt-1 inline-block rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                    ✨ Ada ringkasan
+                  </span>
+                )}
               </div>
               <Trash2
                 onClick={(e) => {
@@ -368,45 +397,13 @@ export default function MaterialsTab({
         {/* Editor + AI */}
         <section className="space-y-4 lg:col-span-2">
           <form onSubmit={handleSave} className={`${cardCls} space-y-3`}>
-            <div className="flex flex-wrap gap-3">
-              <input
-                required
-                value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
-                className={`${inputCls} flex-1`}
-                placeholder="Judul materi, cth: Struktur Data — Linked List"
-              />
-              <select
-                value={form.folder}
-                onChange={(e) => setForm({ ...form, folder: e.target.value })}
-                className={selectCls}
-              >
-                <option value="">📝 Catatan Umum</option>
-                {courses.map((c) => (
-                  <option key={c.id} value={`course:${c.id}`}>
-                    📘 {c.name}
-                  </option>
-                ))}
-                {customCategories.map((cat) => (
-                  <option key={cat} value={`cat:${cat}`}>
-                    📁 {cat}
-                  </option>
-                ))}
-                <option value={NEW_CATEGORY}>➕ Folder custom baru...</option>
-              </select>
-            </div>
-            {form.folder === NEW_CATEGORY && (
-              <div className="flex items-center gap-2">
-                <FolderPlus className="h-4 w-4 shrink-0 text-brand-600" />
-                <input
-                  required
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value)}
-                  className={`${inputCls} max-w-xs`}
-                  placeholder="Nama folder baru, cth: Beasiswa, TOEFL"
-                />
-              </div>
-            )}
+            <input
+              required
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              className={inputCls}
+              placeholder={`Judul materi untuk folder "${folderLabel}"`}
+            />
             <textarea
               required
               value={form.content}
@@ -448,20 +445,6 @@ export default function MaterialsTab({
                     {action.label}
                   </button>
                 ))}
-                <button
-                  type="button"
-                  disabled={!selectedId || aiLoading !== null}
-                  onClick={sendToKnowledge}
-                  title="Embed materi ini sebagai sumber di Notebook RAG"
-                  className={btnGhost}
-                >
-                  {aiLoading === 'knowledge' ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Database className="h-4 w-4 text-emerald-600" />
-                  )}
-                  Kirim ke Notebook
-                </button>
               </div>
               <button type="submit" disabled={saving} className={btnPrimary}>
                 {saving ? 'Menyimpan...' : 'Simpan Materi'}

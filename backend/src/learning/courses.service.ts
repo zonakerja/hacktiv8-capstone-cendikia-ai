@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateCourseDto,
@@ -6,9 +10,107 @@ import {
   UpdateCourseDto,
 } from './dto/learning.dto';
 
+const DAY_NAMES = [
+  'Senin',
+  'Selasa',
+  'Rabu',
+  'Kamis',
+  'Jumat',
+  'Sabtu',
+  'Minggu',
+];
+
+export interface TimeSlot {
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+}
+
+/** Dua slot bentrok bila di hari sama dan rentang waktunya beririsan. */
+export function slotsOverlap(a: TimeSlot, b: TimeSlot): boolean {
+  return (
+    a.dayOfWeek === b.dayOfWeek &&
+    a.startTime < b.endTime &&
+    b.startTime < a.endTime
+  );
+}
+
+export function slotLabel(slot: TimeSlot): string {
+  return `${DAY_NAMES[slot.dayOfWeek - 1]} ${slot.startTime}–${slot.endTime}`;
+}
+
 @Injectable()
 export class CoursesService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Validasi jadwal tidak bentrok: antar sesi yang diajukan, dengan matkul
+   * lain, dan dengan aktivitas non-akademik — dalam lingkup jenjang yang sama
+   * (jadwal SMA lama tidak dianggap bentrok dengan jadwal kuliah sekarang).
+   */
+  async assertNoScheduleConflict(
+    userId: string,
+    enrollmentId: string | null,
+    schedules: TimeSlot[],
+    options: { excludeCourseId?: string; excludeActivityId?: string } = {},
+  ) {
+    // 1) Bentrok antar sesi yang diajukan sendiri.
+    for (let i = 0; i < schedules.length; i++) {
+      for (let j = i + 1; j < schedules.length; j++) {
+        if (slotsOverlap(schedules[i], schedules[j])) {
+          throw new BadRequestException(
+            `Sesi ${slotLabel(schedules[i])} bentrok dengan sesi ${slotLabel(schedules[j])} dalam form yang sama`,
+          );
+        }
+      }
+    }
+    if (schedules.length === 0) return;
+
+    const scope = enrollmentId
+      ? { OR: [{ enrollmentId }, { enrollmentId: null }] }
+      : {};
+
+    // 2) Bentrok dengan jadwal mata kuliah lain.
+    const otherSchedules = await this.prisma.courseSchedule.findMany({
+      where: {
+        course: {
+          userId,
+          ...scope,
+          ...(options.excludeCourseId
+            ? { NOT: { id: options.excludeCourseId } }
+            : {}),
+        },
+      },
+      include: { course: { select: { name: true } } },
+    });
+    for (const slot of schedules) {
+      const clash = otherSchedules.find((o) => slotsOverlap(slot, o));
+      if (clash) {
+        throw new BadRequestException(
+          `Jadwal ${slotLabel(slot)} bentrok dengan mata kuliah "${clash.course.name}" (${slotLabel(clash)})`,
+        );
+      }
+    }
+
+    // 3) Bentrok dengan aktivitas non-akademik.
+    const activities = await this.prisma.activity.findMany({
+      where: {
+        userId,
+        ...scope,
+        ...(options.excludeActivityId
+          ? { NOT: { id: options.excludeActivityId } }
+          : {}),
+      },
+    });
+    for (const slot of schedules) {
+      const clash = activities.find((a) => slotsOverlap(slot, a));
+      if (clash) {
+        throw new BadRequestException(
+          `Jadwal ${slotLabel(slot)} bentrok dengan aktivitas "${clash.name}" (${slotLabel(clash)})`,
+        );
+      }
+    }
+  }
 
   findAll(userId: string, enrollmentId?: string) {
     return this.prisma.course.findMany({
@@ -31,6 +133,13 @@ export class CoursesService {
 
   async create(userId: string, dto: CreateCourseDto) {
     const { schedules, ...data } = dto;
+    if (schedules?.length) {
+      await this.assertNoScheduleConflict(
+        userId,
+        dto.enrollmentId ?? null,
+        schedules,
+      );
+    }
     return this.prisma.course.create({
       data: {
         ...data,
@@ -46,6 +155,19 @@ export class CoursesService {
   async update(id: string, userId: string, dto: UpdateCourseDto) {
     await this.ensureOwned(id, userId);
     const { schedules, ...data } = dto;
+
+    if (schedules) {
+      const existing = await this.prisma.course.findUnique({
+        where: { id },
+        select: { enrollmentId: true },
+      });
+      await this.assertNoScheduleConflict(
+        userId,
+        dto.enrollmentId ?? existing?.enrollmentId ?? null,
+        schedules,
+        { excludeCourseId: id },
+      );
+    }
 
     return this.prisma.$transaction(async (tx) => {
       if (schedules) {

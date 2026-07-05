@@ -1,10 +1,16 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { FileText, Sparkles } from 'lucide-react';
+import { BookmarkPlus, FileText, Sparkles } from 'lucide-react';
 import type { Message } from '../types';
 import TypingIndicator from './TypingIndicator';
 
-export default function MessageBubble({ message }: { message: Message }) {
+export default function MessageBubble({
+  message,
+  onSaveToMaterial,
+}: {
+  message: Message;
+  onSaveToMaterial?: (content: string) => void;
+}) {
   if (message.role === 'user') {
     return (
       <div className="flex animate-fade-in-up justify-end">
@@ -14,6 +20,9 @@ export default function MessageBubble({ message }: { message: Message }) {
       </div>
     );
   }
+
+  const canSave =
+    !!onSaveToMaterial && !message.streaming && message.content.length > 0;
 
   return (
     <div className="flex animate-fade-in-up items-start gap-3">
@@ -33,26 +42,38 @@ export default function MessageBubble({ message }: { message: Message }) {
           )}
         </div>
 
-        {message.sources && message.sources.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1">
-            <span className="text-xs font-medium text-slate-400">
-              Sumber:
-            </span>
-            {message.sources.map((source, i) => (
-              <span
-                key={i}
-                title={source.snippet.slice(0, 300)}
-                className="inline-flex cursor-help items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700"
-              >
-                <FileText className="h-3 w-3" />
-                {source.documentTitle}
-                <span className="text-brand-400">
-                  {Math.round(source.similarity * 100)}%
-                </span>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1">
+          {message.sources && message.sources.length > 0 && (
+            <>
+              <span className="text-xs font-medium text-slate-400">
+                Sumber:
               </span>
-            ))}
-          </div>
-        )}
+              {message.sources.map((source, i) => (
+                <span
+                  key={i}
+                  title={source.snippet.slice(0, 300)}
+                  className="inline-flex cursor-help items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700"
+                >
+                  <FileText className="h-3 w-3" />
+                  {source.documentTitle}
+                  <span className="text-brand-400">
+                    {Math.round(source.similarity * 100)}%
+                  </span>
+                </span>
+              ))}
+            </>
+          )}
+          {canSave && (
+            <button
+              onClick={() => onSaveToMaterial(message.content)}
+              title="Simpan jawaban ini sebagai materi di Learning Manager"
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-500 transition-colors hover:border-brand-300 hover:text-brand-700"
+            >
+              <BookmarkPlus className="h-3 w-3" />
+              Simpan ke Materi
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

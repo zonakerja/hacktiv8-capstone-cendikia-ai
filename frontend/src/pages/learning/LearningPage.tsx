@@ -19,7 +19,6 @@ import TasksTab from './TasksTab';
 import AttendanceTab from './AttendanceTab';
 import MaterialsTab from './MaterialsTab';
 import GpaTab from './GpaTab';
-import ProfileTab from './ProfileTab';
 import { LEVEL_LABELS } from './ui';
 
 const TABS = [
@@ -29,7 +28,6 @@ const TABS = [
   { id: 'attendance', label: 'Kehadiran', icon: ClipboardCheck },
   { id: 'materials', label: 'Materi', icon: BookMarked },
   { id: 'gpa', label: 'IPK Tracker', icon: TrendingUp },
-  { id: 'profile', label: 'Profil', icon: UserRound },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -97,8 +95,8 @@ export default function LearningPage() {
             </div>
           </div>
 
-          {/* Selector jenjang / kampus */}
-          {enrollments.length > 0 && (
+          {/* Selector jenjang / kampus (dikelola di halaman Profil) */}
+          {enrollments.length > 0 ? (
             <div className="ml-auto flex items-center gap-2">
               <label className="text-xs font-semibold text-slate-400">
                 Jenjang
@@ -117,6 +115,14 @@ export default function LearningPage() {
                 ))}
               </select>
             </div>
+          ) : (
+            <Link
+              to="/profile"
+              className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-500 transition-colors hover:border-brand-400 hover:text-brand-700"
+            >
+              <UserRound className="h-3.5 w-3.5" />
+              Atur Profil & Jenjang
+            </Link>
           )}
         </div>
 
@@ -162,9 +168,6 @@ export default function LearningPage() {
             <MaterialsTab key={tabKey} enrollmentId={enrollmentId} />
           )}
           {tab === 'gpa' && <GpaTab key={tabKey} enrollmentId={enrollmentId} />}
-          {tab === 'profile' && (
-            <ProfileTab onEnrollmentsChanged={refreshEnrollments} />
-          )}
         </div>
       </div>
     </div>

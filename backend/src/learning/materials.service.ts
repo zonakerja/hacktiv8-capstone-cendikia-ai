@@ -49,6 +49,7 @@ export class MaterialsService {
     userId: string,
     file: Express.Multer.File,
     courseId?: string,
+    category?: string,
   ) {
     const text = await this.documents.extractText(file);
     if (!text.trim()) {
@@ -58,6 +59,7 @@ export class MaterialsService {
       title: file.originalname.replace(/\.[^.]+$/, ''),
       content: text.trim(),
       courseId: courseId || undefined,
+      category: category || undefined,
     });
   }
 

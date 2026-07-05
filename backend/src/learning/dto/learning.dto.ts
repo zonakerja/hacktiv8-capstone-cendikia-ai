@@ -50,7 +50,7 @@ export class CreateCourseDto {
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(8)
+  @Max(24)
   sks?: number;
 
   @IsOptional()

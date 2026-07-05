@@ -9,6 +9,7 @@ import type {
 import Sidebar from '../components/Sidebar';
 import MessageBubble from '../components/MessageBubble';
 import EmptyState from '../components/EmptyState';
+import SaveToMaterialModal from '../components/SaveToMaterialModal';
 
 const STYLE_OPTIONS = [
   { value: 'santai', label: '😊 Santai' },
@@ -35,6 +36,7 @@ export default function ChatPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saveContent, setSaveContent] = useState<string | null>(null);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -284,7 +286,11 @@ export default function ChatPage() {
           ) : (
             <div className="mx-auto max-w-3xl space-y-6 px-6 py-8">
               {messages.map((message) => (
-                <MessageBubble key={message.id} message={message} />
+                <MessageBubble
+                  key={message.id}
+                  message={message}
+                  onSaveToMaterial={setSaveContent}
+                />
               ))}
               <div ref={bottomRef} />
             </div>
@@ -333,6 +339,14 @@ export default function ChatPage() {
           </p>
         </div>
       </main>
+
+      {saveContent && (
+        <SaveToMaterialModal
+          content={saveContent}
+          source="chat"
+          onClose={() => setSaveContent(null)}
+        />
+      )}
     </div>
   );
 }

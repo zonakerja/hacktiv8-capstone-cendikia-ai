@@ -20,6 +20,7 @@ import type {
   Message,
 } from '../types';
 import MessageBubble from '../components/MessageBubble';
+import SaveToMaterialModal from '../components/SaveToMaterialModal';
 
 const STATUS_DOT: Record<KnowledgeDocument['status'], string> = {
   ready: 'bg-emerald-400',
@@ -36,6 +37,7 @@ export default function NotebookPage() {
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saveContent, setSaveContent] = useState<string | null>(null);
 
   const fileInput = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -289,8 +291,9 @@ export default function NotebookPage() {
               ))}
             </ul>
             <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
-              Materi dari Learning Manager juga bisa dikirim ke sini lewat
-              tombol <span className="font-semibold">Kirim ke Notebook</span>.
+              Jawaban Notebook bisa disimpan ke Learning Manager lewat tombol{' '}
+              <span className="font-semibold">Simpan ke Materi</span> di bawah
+              tiap jawaban.
             </p>
           </section>
 
@@ -358,7 +361,11 @@ export default function NotebookPage() {
             ) : (
               <div className="mx-auto max-w-3xl space-y-6 px-6 py-8">
                 {messages.map((message) => (
-                  <MessageBubble key={message.id} message={message} />
+                  <MessageBubble
+                    key={message.id}
+                    message={message}
+                    onSaveToMaterial={setSaveContent}
+                  />
                 ))}
                 <div ref={bottomRef} />
               </div>
@@ -402,6 +409,14 @@ export default function NotebookPage() {
           </div>
         </main>
       </div>
+
+      {saveContent && (
+        <SaveToMaterialModal
+          content={saveContent}
+          source="notebook"
+          onClose={() => setSaveContent(null)}
+        />
+      )}
     </div>
   );
 }

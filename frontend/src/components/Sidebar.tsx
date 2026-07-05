@@ -123,17 +123,23 @@ export default function Sidebar({
       {/* Akun */}
       <div className="border-t border-white/10 px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-cyan-400 text-sm font-extrabold text-white">
-            {(session?.user.name ?? 'S').charAt(0).toUpperCase()}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-bold text-white">
-              {session?.user.name ?? 'Pengguna'}
-            </p>
-            <p className="truncate text-[11px] text-slate-400">
-              {session?.user.email}
-            </p>
-          </div>
+          <button
+            onClick={() => navigate('/profile')}
+            title="Buka Profil Saya (data diri & jenjang)"
+            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1 py-1 text-left transition-colors hover:bg-white/5"
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-cyan-400 text-sm font-extrabold text-white">
+              {(session?.user.name ?? 'S').charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-bold text-white">
+                {session?.user.name ?? 'Pengguna'}
+              </p>
+              <p className="truncate text-[11px] text-slate-400">
+                {session?.user.email}
+              </p>
+            </div>
+          </button>
           <button
             onClick={() => navigate('/setup-key')}
             title="Atur Gemini API Key"

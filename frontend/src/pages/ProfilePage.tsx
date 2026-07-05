@@ -1,5 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
+  ArrowLeft,
   BadgeCheck,
   GraduationCap,
   Loader2,
@@ -11,9 +13,9 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { api } from '../../api';
-import { authClient } from '../../auth';
-import type { Enrollment } from '../../types';
+import { api } from '../api';
+import { authClient } from '../auth';
+import type { Enrollment } from '../types';
 import {
   btnGhost,
   btnPrimary,
@@ -22,7 +24,7 @@ import {
   inputCls,
   LEVEL_LABELS,
   selectCls,
-} from './ui';
+} from './learning/ui';
 
 interface EnrollmentForm {
   institution: string;
@@ -44,11 +46,7 @@ const emptyEnrollmentForm = (): EnrollmentForm => ({
   status: 'aktif',
 });
 
-export default function ProfileTab({
-  onEnrollmentsChanged,
-}: {
-  onEnrollmentsChanged: () => void;
-}) {
+export default function ProfilePage() {
   const { data: session } = authClient.useSession();
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [profileForm, setProfileForm] = useState({
@@ -146,7 +144,6 @@ export default function ProfileTab({
       }
       setEditing(null);
       await refresh();
-      onEnrollmentsChanged();
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -163,17 +160,44 @@ export default function ProfileTab({
       return;
     await api.deleteEnrollment(enr.id);
     await refresh();
-    onEnrollmentsChanged();
   };
 
   const activate = async (enr: Enrollment) => {
     await api.activateEnrollment(enr.id);
     await refresh();
-    onEnrollmentsChanged();
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-5">
+    <div className="flex h-full flex-col bg-slate-100">
+      {/* Header halaman */}
+      <header className="border-b border-slate-200 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3.5 sm:px-6">
+          <Link
+            to="/"
+            className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand-700"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Chat
+          </Link>
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-cyan-400 shadow-md shadow-brand-500/30">
+              <UserRound className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <h1 className="text-lg font-extrabold tracking-tight text-slate-900">
+                Profil Saya
+              </h1>
+              <p className="-mt-0.5 text-[11px] font-medium text-slate-400">
+                Data diri & jenjang pendidikanmu
+              </p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+          <div className="grid gap-6 lg:grid-cols-5">
       {/* Data diri */}
       <section className={`${cardCls} lg:col-span-2`}>
         <div className="flex items-center gap-3">
@@ -524,6 +548,9 @@ export default function ProfileTab({
           </div>
         </div>
       )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

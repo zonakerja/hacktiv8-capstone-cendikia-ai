@@ -12,6 +12,7 @@ import LoginPage from './pages/LoginPage';
 import SetupKeyPage from './pages/SetupKeyPage';
 import ChatPage from './pages/ChatPage';
 import NotebookPage from './pages/NotebookPage';
+import ProfilePage from './pages/ProfilePage';
 import LearningPage from './pages/learning/LearningPage';
 
 function Splash() {
@@ -74,6 +75,7 @@ function AppRoutes() {
           </KeyGate>
         }
       />
+      <Route path="/profile" element={<ProfilePage />} />
       <Route
         path="/notebook"
         element={
