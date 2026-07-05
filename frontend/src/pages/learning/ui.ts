@@ -50,8 +50,8 @@ export const COMPONENT_SOURCES = [
 ];
 
 export const COURSE_COLORS = [
-  '#6366f1',
   '#0ea5e9',
+  '#2563eb',
   '#10b981',
   '#f59e0b',
   '#ef4444',
@@ -66,7 +66,7 @@ export const inputCls =
 export const selectCls =
   'rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 outline-none transition-colors focus:border-brand-400';
 export const btnPrimary =
-  'inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-violet-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-500/25 transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-50 disabled:shadow-none';
+  'inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-500/25 transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-50 disabled:shadow-none';
 export const btnGhost =
   'inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:border-brand-300 hover:text-brand-700 disabled:opacity-50';
 export const cardCls =

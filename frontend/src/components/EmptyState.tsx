@@ -29,7 +29,7 @@ const SUGGESTIONS = [
     icon: ListChecks,
     label: 'Kuis',
     prompt: 'Buatkan 5 soal kuis pilihan ganda tentang tata surya',
-    color: 'from-fuchsia-500 to-purple-600',
+    color: 'from-pink-500 to-rose-600',
   },
 ];
 
@@ -40,20 +40,21 @@ export default function EmptyState({
 }) {
   return (
     <div className="flex h-full flex-col items-center justify-center px-6 py-10">
-      <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-[2rem] bg-gradient-to-br from-brand-500 via-violet-600 to-fuchsia-600 shadow-xl shadow-brand-500/30">
+      <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-[2rem] bg-gradient-to-br from-brand-500 via-blue-600 to-cyan-500 shadow-xl shadow-brand-500/30">
         <GraduationCap className="h-10 w-10 text-white" />
       </div>
       <h1 className="text-center text-3xl font-extrabold tracking-tight text-slate-900">
         Halo! Aku{' '}
-        <span className="bg-gradient-to-r from-brand-600 to-fuchsia-600 bg-clip-text text-transparent">
+        <span className="bg-gradient-to-r from-brand-600 to-cyan-500 bg-clip-text text-transparent">
           Cendekia
         </span>{' '}
         👋
       </h1>
       <p className="mt-3 max-w-md text-center text-[15px] leading-relaxed text-slate-500">
         Sahabat belajarmu yang ditenagai Gemini AI. Tanyakan apa saja — dari
-        PR matematika sampai materi kuliah. Unggah dokumen materi agar
-        jawabanku merujuk langsung ke sumbernya.
+        PR matematika sampai materi kuliah. Untuk tanya-jawab langsung dari
+        dokumenmu, buka <span className="font-bold">Notebook RAG</span> di
+        sidebar.
       </p>
 
       <div className="mt-8 grid w-full max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2">

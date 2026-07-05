@@ -93,12 +93,14 @@ model UserSetting {
 // CHATBOT
 // ==========================================================
 
-// Percakapan chat dengan parameter kreatif (gaya bahasa & jenjang pendidikan)
+// Percakapan chat dengan parameter kreatif (gaya bahasa & jenjang pendidikan).
+// mode "notebook" = percakapan RAG ala NotebookLM (menjawab hanya dari sumber).
 model Conversation {
   id            String    @id @default(uuid())
   userId        String
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   title         String    @default("Percakapan Baru")
+  mode          String    @default("chat") // chat | notebook
   languageStyle String    @default("santai") // santai | formal
   eduLevel      String    @default("umum") // umum | sd | smp | sma | kuliah
   createdAt     DateTime  @default(now())
@@ -160,7 +162,7 @@ model Course {
   sks       Int      @default(2)
   lecturer  String?
   room      String?
-  color     String   @default("#6366f1")
+  color     String   @default("#0ea5e9")
   createdAt DateTime @default(now())
 
   schedules   CourseSchedule[]

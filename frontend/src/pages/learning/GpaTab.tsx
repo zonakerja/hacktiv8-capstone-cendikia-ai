@@ -111,7 +111,7 @@ export default function GpaTab() {
   return (
     <div className="space-y-6">
       {/* Header IPK */}
-      <section className="rounded-3xl bg-gradient-to-br from-brand-600 via-violet-600 to-fuchsia-600 p-6 text-white shadow-xl shadow-brand-500/25">
+      <section className="rounded-3xl bg-gradient-to-br from-brand-600 via-blue-600 to-cyan-500 p-6 text-white shadow-xl shadow-brand-500/25">
         <div className="flex flex-wrap items-center gap-6">
           <div className="flex items-center gap-4">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 backdrop-blur">
@@ -277,7 +277,7 @@ export default function GpaTab() {
                       />
                     ) : (
                       <span
-                        className="w-20 rounded-xl bg-violet-100 px-2 py-1.5 text-center text-xs font-extrabold text-violet-700"
+                        className="w-20 rounded-xl bg-blue-100 px-2 py-1.5 text-center text-xs font-extrabold text-blue-700"
                         title="Dihitung otomatis"
                       >
                         {computed?.score ?? '—'}
@@ -327,7 +327,7 @@ export default function GpaTab() {
                   }
                   className={`${btnGhost} !px-3 !py-2 text-xs`}
                 >
-                  <Wand2 className="h-3.5 w-3.5 text-violet-600" />
+                  <Wand2 className="h-3.5 w-3.5 text-blue-600" />
                   Gunakan Template Standar
                 </button>
               )}

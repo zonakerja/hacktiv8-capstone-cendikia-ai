@@ -35,7 +35,7 @@ export default function DashboardTab({
       value: stats.ipk !== null ? stats.ipk.toFixed(2) : '—',
       sub: stats.ipk !== null ? 'dari skala 4.00' : 'belum ada nilai',
       icon: TrendingUp,
-      accent: 'from-brand-500 to-violet-600',
+      accent: 'from-brand-500 to-blue-600',
       tab: 'gpa' as TabId,
     },
     {

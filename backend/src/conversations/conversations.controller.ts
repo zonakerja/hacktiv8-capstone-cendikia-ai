@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard, AuthUser } from '../auth/auth.guard';
@@ -23,8 +24,8 @@ export class ConversationsController {
   constructor(private readonly conversations: ConversationsService) {}
 
   @Get()
-  findAll(@CurrentUser() user: AuthUser) {
-    return this.conversations.findAll(user.id);
+  findAll(@CurrentUser() user: AuthUser, @Query('mode') mode?: string) {
+    return this.conversations.findAll(user.id, mode || undefined);
   }
 
   @Get(':id')

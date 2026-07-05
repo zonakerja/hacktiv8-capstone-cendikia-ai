@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { GeminiService } from '../gemini/gemini.service';
 import { SettingsService } from '../settings/settings.service';
@@ -37,6 +41,23 @@ export class MaterialsService {
     return this.prisma.material.create({
       data: { ...dto, userId },
       include: { course: { select: { id: true, name: true, color: true } } },
+    });
+  }
+
+  /** Buat materi dari file yang diunggah (.pdf / .txt / .md). */
+  async createFromFile(
+    userId: string,
+    file: Express.Multer.File,
+    courseId?: string,
+  ) {
+    const text = await this.documents.extractText(file);
+    if (!text.trim()) {
+      throw new BadRequestException('Dokumen kosong atau teks tidak terbaca');
+    }
+    return this.create(userId, {
+      title: file.originalname.replace(/\.[^.]+$/, ''),
+      content: text.trim(),
+      courseId: courseId || undefined,
     });
   }
 

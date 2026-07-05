@@ -47,7 +47,7 @@ export default function LearningPage() {
             Chat
           </Link>
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-fuchsia-500 shadow-md shadow-brand-500/30">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-cyan-400 shadow-md shadow-brand-500/30">
               <GraduationCap className="h-5 w-5 text-white" />
             </div>
             <div>

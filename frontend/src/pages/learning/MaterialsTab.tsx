@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
@@ -10,6 +10,7 @@ import {
   Plus,
   Sparkles,
   Trash2,
+  UploadCloud,
 } from 'lucide-react';
 import { api } from '../../api';
 import type { Course, MaterialData } from '../../types';
@@ -40,6 +41,8 @@ export default function MaterialsTab() {
   } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -125,6 +128,21 @@ export default function MaterialsTab() {
     }
   };
 
+  const handleUploadFile = async (file: File) => {
+    setUploading(true);
+    setError(null);
+    try {
+      const created = await api.uploadMaterial(file, form.courseId || undefined);
+      await refresh();
+      openMaterial(created);
+      setNotice(`Dokumen "${created.title}" berhasil dijadikan materi ✓`);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const sendToKnowledge = async () => {
     if (!selectedId) return;
     setAiLoading('knowledge');
@@ -132,7 +150,7 @@ export default function MaterialsTab() {
     try {
       await api.materialToKnowledge(selectedId);
       setNotice(
-        'Materi berhasil di-embed ke basis pengetahuan — chatbot kini bisa merujuknya ✓',
+        'Materi berhasil dikirim ke Notebook RAG — tanyakan isinya di halaman Notebook ✓',
       );
     } catch (err) {
       setError((err as Error).message);
@@ -148,6 +166,34 @@ export default function MaterialsTab() {
         <button onClick={openNew} className={`${btnPrimary} w-full`}>
           <Plus className="h-4 w-4" />
           Materi Baru
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".pdf,.txt,.md"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleUploadFile(file);
+            e.target.value = '';
+          }}
+        />
+        <button
+          onClick={() => fileInput.current?.click()}
+          disabled={uploading}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white py-2.5 text-[13px] font-semibold text-slate-500 transition-colors hover:border-brand-400 hover:text-brand-600 disabled:opacity-50"
+        >
+          {uploading ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Mengekstrak teks...
+            </>
+          ) : (
+            <>
+              <UploadCloud className="h-4 w-4" />
+              Upload Dokumen (.pdf .txt .md)
+            </>
+          )}
         </button>
         {materials.length === 0 && (
           <div className={cardCls}>
@@ -187,7 +233,7 @@ export default function MaterialsTab() {
                   </span>
                 )}
                 {material.summary && (
-                  <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-700">
+                  <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700">
                     ✨ Ada ringkasan
                   </span>
                 )}
@@ -264,7 +310,7 @@ export default function MaterialsTab() {
                   {aiLoading === action.id ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <action.icon className="h-4 w-4 text-violet-600" />
+                    <action.icon className="h-4 w-4 text-blue-600" />
                   )}
                   {action.label}
                 </button>
@@ -273,7 +319,7 @@ export default function MaterialsTab() {
                 type="button"
                 disabled={!selectedId || aiLoading !== null}
                 onClick={sendToKnowledge}
-                title="Embed materi ini ke basis pengetahuan RAG chatbot"
+                title="Embed materi ini sebagai sumber di Notebook RAG"
                 className={btnGhost}
               >
                 {aiLoading === 'knowledge' ? (
@@ -281,7 +327,7 @@ export default function MaterialsTab() {
                 ) : (
                   <Database className="h-4 w-4 text-emerald-600" />
                 )}
-                Jadikan Basis Pengetahuan
+                Kirim ke Notebook
               </button>
             </div>
             <button type="submit" disabled={saving} className={btnPrimary}>
@@ -293,7 +339,7 @@ export default function MaterialsTab() {
         {/* Ringkasan tersimpan */}
         {selected?.summary && !aiResult && (
           <div className={cardCls}>
-            <h4 className="flex items-center gap-2 text-sm font-extrabold text-violet-700">
+            <h4 className="flex items-center gap-2 text-sm font-extrabold text-blue-700">
               <Sparkles className="h-4 w-4" />
               Ringkasan AI
             </h4>
@@ -308,7 +354,7 @@ export default function MaterialsTab() {
         {/* Hasil AI terbaru */}
         {aiResult && (
           <div className={cardCls}>
-            <h4 className="flex items-center gap-2 text-sm font-extrabold text-violet-700">
+            <h4 className="flex items-center gap-2 text-sm font-extrabold text-blue-700">
               <Sparkles className="h-4 w-4" />
               {aiResult.action === 'ringkas'
                 ? 'Ringkasan AI (tersimpan di materi)'

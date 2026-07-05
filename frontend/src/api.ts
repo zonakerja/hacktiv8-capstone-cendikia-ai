@@ -33,12 +33,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   // ---------- Chatbot ----------
-  listConversations: () => request<ConversationSummary[]>('/conversations'),
+  listConversations: (mode?: 'chat' | 'notebook') =>
+    request<ConversationSummary[]>(
+      `/conversations${mode ? `?mode=${mode}` : ''}`,
+    ),
 
   getConversation: (id: string) =>
     request<ConversationDetail>(`/conversations/${id}`),
 
-  createConversation: (settings: ChatSettings) =>
+  createConversation: (
+    settings: Partial<ChatSettings> & { mode?: 'chat' | 'notebook' },
+  ) =>
     request<ConversationSummary>('/conversations', {
       method: 'POST',
       body: JSON.stringify(settings),
@@ -156,6 +161,23 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+  uploadMaterial: async (
+    file: File,
+    courseId?: string,
+  ): Promise<MaterialData> => {
+    const form = new FormData();
+    form.append('file', file);
+    if (courseId) form.append('courseId', courseId);
+    const res = await fetch(`${BASE}/learning/materials/upload`, {
+      method: 'POST',
+      body: form,
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      throw new Error(body?.message ?? 'Upload gagal');
+    }
+    return res.json();
+  },
   updateMaterial: (id: string, data: Partial<MaterialData>) =>
     request<MaterialData>(`/learning/materials/${id}`, {
       method: 'PATCH',

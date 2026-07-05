@@ -16,6 +16,7 @@ export interface Message {
 export interface ConversationSummary {
   id: string;
   title: string;
+  mode?: 'chat' | 'notebook' | string;
   languageStyle: string;
   eduLevel: string;
   updatedAt: string;

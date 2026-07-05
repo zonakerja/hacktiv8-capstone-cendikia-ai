@@ -56,7 +56,7 @@ export default function SetupKeyPage() {
   };
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-gradient-to-br from-slate-950 via-brand-950 to-violet-950 px-4 py-10">
+    <div className="flex min-h-full items-center justify-center bg-gradient-to-br from-slate-950 via-sky-950 to-blue-950 px-4 py-10">
       <div className="w-full max-w-lg animate-fade-in-up">
         <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-8 shadow-2xl backdrop-blur">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg shadow-amber-500/30">
@@ -140,7 +140,7 @@ export default function SetupKeyPage() {
               <button
                 type="submit"
                 disabled={saving || !apiKey.trim()}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-violet-500 py-3 text-sm font-bold text-white shadow-lg shadow-brand-500/30 transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-blue-500 py-3 text-sm font-bold text-white shadow-lg shadow-brand-500/30 transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
               >
                 {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                 Simpan API Key

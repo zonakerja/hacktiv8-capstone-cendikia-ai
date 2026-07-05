@@ -35,11 +35,11 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-gradient-to-br from-slate-950 via-brand-950 to-violet-950 px-4 py-10">
+    <div className="flex min-h-full items-center justify-center bg-gradient-to-br from-slate-950 via-sky-950 to-blue-950 px-4 py-10">
       <div className="w-full max-w-md animate-fade-in-up">
         {/* Logo */}
         <div className="mb-8 flex flex-col items-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-brand-400 to-fuchsia-500 shadow-2xl shadow-brand-500/40">
+          <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-brand-400 to-cyan-400 shadow-2xl shadow-brand-500/40">
             <GraduationCap className="h-8 w-8 text-white" />
           </div>
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white">
@@ -95,7 +95,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-violet-500 py-3 text-sm font-bold text-white shadow-lg shadow-brand-500/30 transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-blue-500 py-3 text-sm font-bold text-white shadow-lg shadow-brand-500/30 transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
             >
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

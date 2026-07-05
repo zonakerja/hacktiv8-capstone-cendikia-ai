@@ -4,7 +4,6 @@ import { api, streamChat } from '../api';
 import type {
   ChatSettings,
   ConversationSummary,
-  KnowledgeDocument,
   Message,
 } from '../types';
 import Sidebar from '../components/Sidebar';
@@ -26,7 +25,6 @@ const LEVEL_OPTIONS = [
 
 export default function ChatPage() {
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
-  const [documents, setDocuments] = useState<KnowledgeDocument[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [settings, setSettings] = useState<ChatSettings>({
@@ -36,7 +34,6 @@ export default function ChatPage() {
   const [input, setInput] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sending, setSending] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -44,24 +41,15 @@ export default function ChatPage() {
 
   const refreshConversations = useCallback(async () => {
     try {
-      setConversations(await api.listConversations());
+      setConversations(await api.listConversations('chat'));
     } catch {
       /* backend belum siap — biarkan kosong */
     }
   }, []);
 
-  const refreshDocuments = useCallback(async () => {
-    try {
-      setDocuments(await api.listDocuments());
-    } catch {
-      /* abaikan */
-    }
-  }, []);
-
   useEffect(() => {
     refreshConversations();
-    refreshDocuments();
-  }, [refreshConversations, refreshDocuments]);
+  }, [refreshConversations]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -131,7 +119,10 @@ export default function ChatPage() {
     try {
       let conversationId = activeId;
       if (!conversationId) {
-        const created = await api.createConversation(settings);
+        const created = await api.createConversation({
+          ...settings,
+          mode: 'chat',
+        });
         conversationId = created.id;
         setActiveId(conversationId);
       }
@@ -186,27 +177,6 @@ export default function ChatPage() {
     }
   };
 
-  const uploadDocument = async (file: File) => {
-    setUploading(true);
-    try {
-      await api.uploadDocument(file);
-      refreshDocuments();
-    } catch (e) {
-      showError((e as Error).message);
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const deleteDocument = async (id: string) => {
-    try {
-      await api.deleteDocument(id);
-      refreshDocuments();
-    } catch (e) {
-      showError((e as Error).message);
-    }
-  };
-
   const activeTitle =
     conversations.find((c) => c.id === activeId)?.title ?? 'Percakapan Baru';
 
@@ -227,8 +197,6 @@ export default function ChatPage() {
         <Sidebar
           conversations={conversations}
           activeId={activeId}
-          documents={documents}
-          uploading={uploading}
           onNewChat={() => {
             newChat();
             setSidebarOpen(false);
@@ -238,8 +206,6 @@ export default function ChatPage() {
             setSidebarOpen(false);
           }}
           onDeleteConversation={deleteConversation}
-          onUpload={uploadDocument}
-          onDeleteDocument={deleteDocument}
         />
       </div>
 
@@ -356,7 +322,7 @@ export default function ChatPage() {
               type="submit"
               disabled={sending || !input.trim()}
               title="Kirim"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-violet-600 text-white shadow-md shadow-brand-500/30 transition-all hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:shadow-none"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-blue-600 text-white shadow-md shadow-brand-500/30 transition-all hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:shadow-none"
             >
               <Send className="h-5 w-5" />
             </button>

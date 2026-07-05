@@ -8,7 +8,7 @@ export default function MessageBubble({ message }: { message: Message }) {
   if (message.role === 'user') {
     return (
       <div className="flex animate-fade-in-up justify-end">
-        <div className="max-w-[85%] rounded-3xl rounded-br-lg bg-gradient-to-br from-brand-600 to-violet-600 px-5 py-3.5 text-[15px] leading-relaxed text-white shadow-lg shadow-brand-600/20 sm:max-w-[75%]">
+        <div className="max-w-[85%] rounded-3xl rounded-br-lg bg-gradient-to-br from-brand-600 to-blue-600 px-5 py-3.5 text-[15px] leading-relaxed text-white shadow-lg shadow-brand-600/20 sm:max-w-[75%]">
           <p className="whitespace-pre-wrap">{message.content}</p>
         </div>
       </div>
@@ -17,7 +17,7 @@ export default function MessageBubble({ message }: { message: Message }) {
 
   return (
     <div className="flex animate-fade-in-up items-start gap-3">
-      <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-violet-600 shadow-md shadow-brand-500/30">
+      <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-blue-600 shadow-md shadow-brand-500/30">
         <Sparkles className="h-5 w-5 text-white" />
       </div>
       <div className="max-w-[85%] flex-1 sm:max-w-[80%]">

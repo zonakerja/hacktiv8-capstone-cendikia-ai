@@ -122,7 +122,7 @@ export default function CalendarTab() {
                 onClick={() => setSelected(date)}
                 className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-xl text-sm transition-colors ${
                   isSelected
-                    ? 'bg-gradient-to-br from-brand-600 to-violet-600 font-bold text-white shadow-md shadow-brand-500/30'
+                    ? 'bg-gradient-to-br from-brand-600 to-blue-600 font-bold text-white shadow-md shadow-brand-500/30'
                     : isToday
                       ? 'bg-brand-50 font-bold text-brand-700 ring-1 ring-brand-300'
                       : 'text-slate-700 hover:bg-slate-100'
@@ -138,7 +138,7 @@ export default function CalendarTab() {
                         style={{
                           backgroundColor: isSelected
                             ? '#fff'
-                            : task.course?.color ?? '#6366f1',
+                            : task.course?.color ?? '#0ea5e9',
                         }}
                       />
                     ))}

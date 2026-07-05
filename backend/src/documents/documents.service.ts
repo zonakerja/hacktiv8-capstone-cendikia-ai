@@ -171,7 +171,8 @@ export class DocumentsService {
     return count > 0;
   }
 
-  private async extractText(file: Express.Multer.File): Promise<string> {
+  /** Ekstrak teks dari file .pdf / .txt / .md (dipakai juga oleh modul materi). */
+  async extractText(file: Express.Multer.File): Promise<string> {
     const name = file.originalname.toLowerCase();
     if (name.endsWith('.pdf')) {
       // eslint-disable-next-line @typescript-eslint/no-var-requires

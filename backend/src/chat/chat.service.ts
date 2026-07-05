@@ -50,9 +50,11 @@ export class ChatService {
     });
     await this.redis.del(this.historyKey(conversationId));
 
+    // RAG hanya untuk mode notebook — chat biasa murni percakapan tutor.
+    const isNotebook = conversation.mode === 'notebook';
     const [history, sources, apiKey] = await Promise.all([
       this.getHistory(conversationId),
-      this.safeSearch(message, userId),
+      isNotebook ? this.safeSearch(message, userId) : Promise.resolve([]),
       this.settings.getGeminiKey(userId),
     ]);
 
@@ -60,11 +62,9 @@ export class ChatService {
       yield { type: 'sources', sources };
     }
 
-    const systemInstruction = this.buildPersona(
-      conversation.languageStyle,
-      conversation.eduLevel,
-      sources,
-    );
+    const systemInstruction = isNotebook
+      ? this.buildNotebookPersona(sources)
+      : this.buildPersona(conversation.languageStyle, conversation.eduLevel);
 
     let fullAnswer = '';
     for await (const chunk of this.gemini.generateStream(
@@ -156,19 +156,40 @@ export class ChatService {
 
   private async safeSearch(query: string, userId: string): Promise<RagSource[]> {
     try {
-      return await this.documents.search(query, userId);
+      return await this.documents.search(query, userId, 6);
     } catch (error) {
       this.logger.warn(`RAG retrieval gagal: ${(error as Error).message}`);
       return [];
     }
   }
 
+  /**
+   * Persona mode Notebook (ala NotebookLM): asisten riset yang menjawab
+   * HANYA berdasarkan sumber dokumen milik user.
+   */
+  private buildNotebookPersona(sources: RagSource[]): string {
+    let persona = `Kamu adalah asisten Notebook Cendekia — asisten riset pribadi ala NotebookLM.
+
+Aturan ketat:
+- Jawab HANYA berdasarkan SUMBER yang diberikan di bawah. Jangan gunakan pengetahuan umum di luar sumber, kecuali pengguna memintanya secara eksplisit.
+- Setiap klaim penting harus menyebutkan nama sumbernya, misal: (Sumber: Nama Dokumen).
+- Jika jawaban tidak ditemukan dalam sumber, katakan dengan jujur bahwa sumber tidak memuat informasi tersebut, lalu sarankan pengguna mengunggah dokumen yang relevan.
+- Gunakan bahasa Indonesia dengan format Markdown yang rapi (heading, daftar, tabel bila perlu).
+- Kamu boleh merangkum, membandingkan antar sumber, membuat kuis, atau menyusun kerangka belajar dari isi sumber.`;
+
+    if (sources.length > 0) {
+      const context = sources
+        .map((s, i) => `[Sumber ${i + 1}: ${s.documentTitle}]\n${s.snippet}`)
+        .join('\n\n---\n\n');
+      persona += `\n\nSUMBER:\n\n${context}`;
+    } else {
+      persona += `\n\nSUMBER: (tidak ada potongan sumber yang relevan dengan pertanyaan ini — sampaikan hal itu kepada pengguna dan sarankan mengunggah dokumen ke panel Sumber)`;
+    }
+    return persona;
+  }
+
   /** System prompt "Cendekia" — persona tutor dengan parameter kreatif. */
-  private buildPersona(
-    languageStyle: string,
-    eduLevel: string,
-    sources: RagSource[],
-  ): string {
+  private buildPersona(languageStyle: string, eduLevel: string): string {
     const styleGuide =
       languageStyle === 'formal'
         ? 'Gunakan bahasa Indonesia yang formal, baku, dan profesional.'
@@ -183,7 +204,7 @@ export class ChatService {
       umum: 'pembelajar umum — seimbangkan kedalaman dan kemudahan pemahaman',
     };
 
-    let persona = `Kamu adalah Cendekia, tutor AI pendidikan yang cerdas, sabar, dan menyenangkan.
+    return `Kamu adalah Cendekia, tutor AI pendidikan yang cerdas, sabar, dan menyenangkan.
 
 Aturan utama:
 - ${styleGuide}
@@ -193,19 +214,5 @@ Aturan utama:
 - Jika diminta membuat kuis, buat soal pilihan ganda beserta kunci jawaban dan pembahasan di bagian akhir.
 - Jika tidak yakin akan suatu fakta, katakan dengan jujur.
 - Tolak dengan sopan pertanyaan yang tidak berkaitan dengan pembelajaran atau pengetahuan.`;
-
-    if (sources.length > 0) {
-      const context = sources
-        .map((s, i) => `[Sumber ${i + 1}: ${s.documentTitle}]\n${s.snippet}`)
-        .join('\n\n---\n\n');
-      persona += `
-
-KONTEKS DARI BASIS PENGETAHUAN (hasil RAG):
-Gunakan konteks di bawah ini sebagai sumber utama jawaban. Sebutkan nama sumbernya saat kamu memakainya. Jika konteks tidak relevan dengan pertanyaan, abaikan dan jawab dengan pengetahuanmu sendiri.
-
-${context}`;
-    }
-
-    return persona;
   }
 }

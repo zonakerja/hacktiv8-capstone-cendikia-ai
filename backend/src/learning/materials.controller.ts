@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -7,8 +8,11 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthGuard, AuthUser } from '../auth/auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import {
@@ -31,6 +35,19 @@ export class MaterialsController {
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateMaterialDto) {
     return this.materials.create(user.id, dto);
+  }
+
+  @Post('upload')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024 } }),
+  )
+  upload(
+    @CurrentUser() user: AuthUser,
+    @Body('courseId') courseId?: string,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    if (!file) throw new BadRequestException('File tidak ditemukan');
+    return this.materials.createFromFile(user.id, file, courseId);
   }
 
   @Patch(':id')

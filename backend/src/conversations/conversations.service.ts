@@ -13,13 +13,14 @@ export class ConversationsService {
     private readonly redis: RedisService,
   ) {}
 
-  findAll(userId: string) {
+  findAll(userId: string, mode?: string) {
     return this.prisma.conversation.findMany({
-      where: { userId },
+      where: { userId, ...(mode ? { mode } : {}) },
       orderBy: { updatedAt: 'desc' },
       select: {
         id: true,
         title: true,
+        mode: true,
         languageStyle: true,
         eduLevel: true,
         updatedAt: true,

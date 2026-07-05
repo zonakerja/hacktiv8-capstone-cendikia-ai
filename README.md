@@ -17,8 +17,8 @@
 |---|---|
 | 🔐 **Autentikasi (Better Auth)** | Login email + password dengan session cookie. Semua data (percakapan, dokumen, learning manager) ter-scoping per user |
 | 🔑 **Gemini API Key per User** | Setelah login, halaman perantara meminta API key (boleh di-skip). Key tersimpan per akun; fallback ke key global di `.env` |
-| 🤖 **Tutor AI "Cendekia"** | Persona tutor yang sabar & menyenangkan, ditenagai **Gemini 2.5 Flash** |
-| 📚 **RAG (Retrieval-Augmented Generation)** | Unggah materi (.pdf / .txt / .md) → teks dipotong (chunking) → di-embed dengan **gemini-embedding-001** → disimpan di **PostgreSQL + pgvector** → jawaban AI merujuk sumber dokumen beserta skor kemiripannya |
+| 🤖 **Tutor AI "Cendekia"** | Persona tutor yang sabar & menyenangkan, ditenagai **Gemini 2.5 Flash** — chat murni tanpa campuran dokumen |
+| 📓 **Notebook RAG (ala NotebookLM)** | Halaman terpisah dari chat: unggah sumber (.pdf / .txt / .md) → chunking → embedding **gemini-embedding-001** → **PostgreSQL + pgvector**. Chat notebook menjawab **hanya dari sumber** lengkap dengan kutipan & skor kemiripan |
 | ⚡ **Streaming SSE** | Jawaban mengalir kata-per-kata secara real-time seperti ChatGPT |
 | 🎨 **Parameter Kreatif** | **Gaya bahasa** (santai/formal) dan **jenjang pendidikan** (SD/SMP/SMA/Kuliah/Umum) — system prompt beradaptasi otomatis |
 | 🧠 **Memory Percakapan** | Riwayat multi-percakapan tersimpan permanen di PostgreSQL |
@@ -37,7 +37,7 @@
 | 📅 **Jadwal Kuliah** | CRUD mata kuliah (SKS, dosen, ruang, warna) dengan sesi mingguan kuliah/praktikum |
 | ✅ **Pengingat Tugas, Praktikum & Ujian** | Kelola tugas/praktikum/kuis/proyek/ujian dengan deadline, status, dan nilai |
 | 🕐 **Kehadiran** | Catat hadir/izin/sakit/alpa per pertemuan — terhubung otomatis ke komponen nilai |
-| 📚 **Materi + AI** | Simpan catatan kuliah, lalu perkaya dengan AI: **Ringkas**, **Buat Kuis**, **Flashcard**, dan **Jadikan Basis Pengetahuan** (di-embed ke RAG chatbot!) |
+| 📚 **Materi + AI** | Simpan catatan kuliah (ketik manual atau **upload dokumen** .pdf/.txt/.md), lalu perkaya dengan AI: **Ringkas**, **Buat Kuis**, **Flashcard**, dan **Kirim ke Notebook** (di-embed sebagai sumber RAG!) |
 | 📈 **IPK Tracker** | Komponen penilaian per matkul (bobot %) — nilai bisa manual atau **otomatis** dari kehadiran / rata-rata tugas / praktikum / ujian → nilai akhir, huruf mutu (A–E), dan IPK tertimbang SKS |
 
 ## 🔐 Akun Demo Default
@@ -143,8 +143,9 @@ Semua endpoint (kecuali `/api/health` dan `/api/auth/*`) membutuhkan session log
 | `DELETE` | `/api/conversations/:id` | Hapus percakapan |
 | `POST` | `/api/chat` | Kirim pesan (non-streaming) |
 | `POST` | `/api/chat/stream` | Kirim pesan (streaming SSE) ⚡ |
-| `GET` | `/api/documents` | Daftar dokumen basis pengetahuan |
-| `POST` | `/api/documents/upload` | Unggah dokumen RAG (multipart, maks 10 MB) |
+| `GET` | `/api/documents` | Daftar sumber Notebook RAG |
+| `POST` | `/api/documents/upload` | Unggah sumber Notebook (multipart, maks 10 MB) |
+| `POST` | `/api/learning/materials/upload` | Upload dokumen menjadi materi (ekstrak teks) |
 | `DELETE` | `/api/documents/:id` | Hapus dokumen |
 | `GET` | `/api/learning/dashboard` | Jadwal hari ini, deadline terdekat, statistik |
 | `GET` | `/api/learning/gpa` | Kalkulasi IPK + rincian komponen per matkul |
@@ -180,7 +181,8 @@ Semua endpoint (kecuali `/api/health` dan `/api/auth/*`) membutuhkan session log
 │       ├── pages/
 │       │   ├── LoginPage.tsx      # Login (kredensial demo tertulis)
 │       │   ├── SetupKeyPage.tsx   # Halaman perantara API key (bisa di-skip)
-│       │   ├── ChatPage.tsx       # Chatbot utama
+│       │   ├── ChatPage.tsx       # Chatbot tutor (tanpa RAG)
+│       │   ├── NotebookPage.tsx   # Notebook RAG ala NotebookLM (sumber + chat)
 │       │   └── learning/          # Dashboard, Kalender, Jadwal, Tugas & Ujian,
 │       │                          # Kehadiran, Materi (+AI), IPK Tracker
 │       ├── components/            # Sidebar, MessageBubble, EmptyState, TypingIndicator
