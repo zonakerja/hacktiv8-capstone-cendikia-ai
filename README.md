@@ -17,7 +17,8 @@
 |---|---|
 | 🔐 **Autentikasi (Better Auth)** | Login email + password dengan session cookie. Semua data (percakapan, dokumen, learning manager) ter-scoping per user |
 | 🔑 **Gemini API Key per User** | Setelah login, halaman perantara meminta API key (boleh di-skip). Key tersimpan per akun; fallback ke key global di `.env` |
-| 🤖 **Tutor AI "Cendekia"** | Persona tutor yang sabar & menyenangkan, ditenagai **Gemini 2.5 Flash** — chat murni tanpa campuran dokumen |
+| 🤖 **Tutor AI "Cendekia"** | Persona tutor yang sabar & menyenangkan, ditenagai **Gemini 2.5 Flash** — chat murni tanpa campuran dokumen. Mendukung **lampiran multimodal** (gambar/PDF/teks, maks 3 file @ 4 MB) — foto soal langsung bisa dibahas |
+| 🎓 **Batasan Edukasi (System Instruction)** | Chatbot & Notebook **hanya melayani topik pembelajaran** — konsultasi percintaan, hukum pribadi, curhat, atau olok-olok ditolak sopan dengan kalimat baku; namun topik apa pun yang masih menyangkut pendidikan tetap dijawab |
 | 📓 **Notebook RAG (ala NotebookLM)** | Halaman terpisah dari chat: unggah sumber (.pdf / .txt / .md) → chunking → embedding **gemini-embedding-001** → **PostgreSQL + pgvector**. Chat notebook menjawab **hanya dari sumber** lengkap dengan kutipan & skor kemiripan |
 | ⚡ **Streaming SSE** | Jawaban mengalir kata-per-kata secara real-time seperti ChatGPT |
 | 🎨 **Parameter Kreatif** | **Gaya bahasa** (santai/formal) dan **jenjang pendidikan** (SD/SMP/SMA/Kuliah/Umum) — system prompt beradaptasi otomatis |
@@ -80,6 +81,20 @@ Akun ini dibuat otomatis saat backend pertama kali dijalankan (kredensial juga t
 1. **Ingestion** — dokumen diunggah → teks diekstrak → dipotong per ±1200 karakter (overlap 200) → setiap chunk di-embed (768 dimensi) → disimpan sebagai `vector(768)` di pgvector.
 2. **Retrieval** — setiap pertanyaan di-embed → *cosine similarity search* (`<=>`) mengambil 4 chunk paling relevan (threshold 0.35).
 3. **Augmentation** — chunk relevan disuntikkan ke system prompt → Gemini menjawab **berdasarkan sumber** → UI menampilkan chip sumber + skor kemiripan.
+
+## ⚙️ Konfigurasi Parameter Gemini
+
+Parameter generasi disetel **per use-case** (temperature mengontrol keacakan; top-K/top-P membatasi kandidat token):
+
+| Use-case | temperature | top_p | top_k | Alasan |
+|---|---|---|---|---|
+| Chat tutor umum | **0.7** | 0.95 | 40 | Penjelasan variatif & luwes, tetap terarah |
+| Notebook RAG (tanya-jawab faktual) | **0.2** | 0.9 | 20 | Presisi tinggi — jawaban harus setia pada isi sumber |
+| Materi: Ringkas AI | **0.3** | — | — | Ringkasan harus faktual terhadap materi |
+| Materi: Buat Kuis | **0.7** | — | — | Soal butuh variasi & kreativitas |
+| Materi: Flashcard | **0.5** | — | — | Seimbang antara akurasi dan variasi |
+
+**System Instruction** menetapkan persona (tutor "Cendekia" / asisten Notebook), nada bicara (santai/formal mengikuti pengaturan percakapan), batasan (khusus edukasi + notebook hanya menjawab dari sumber), dan format output (Markdown + kutipan sumber).
 
 ## 🧰 Tech Stack
 

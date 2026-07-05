@@ -4,11 +4,21 @@ export interface RagSource {
   similarity: number;
 }
 
+export interface AttachmentMeta {
+  name: string;
+  mimeType: string;
+}
+
+export interface AttachmentPayload extends AttachmentMeta {
+  data: string; // base64 tanpa prefix data URL
+}
+
 export interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   sources?: RagSource[] | null;
+  attachments?: AttachmentMeta[] | null;
   createdAt?: string;
   streaming?: boolean;
 }

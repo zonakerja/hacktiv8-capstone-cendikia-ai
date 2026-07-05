@@ -1,6 +1,7 @@
 import type {
   Activity,
   ApiKeyStatus,
+  AttachmentPayload,
   AttendanceRecord,
   ChatSettings,
   ConversationDetail,
@@ -277,11 +278,16 @@ export async function streamChat(
   conversationId: string,
   message: string,
   onEvent: (event: StreamEvent) => void,
+  attachments?: AttachmentPayload[],
 ): Promise<void> {
   const res = await fetch(`${BASE}/chat/stream`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ conversationId, message }),
+    body: JSON.stringify({
+      conversationId,
+      message,
+      ...(attachments?.length ? { attachments } : {}),
+    }),
   });
   if (!res.ok || !res.body) {
     const body = await res.json().catch(() => null);

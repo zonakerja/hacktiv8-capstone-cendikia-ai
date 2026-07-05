@@ -21,7 +21,12 @@ export class ChatController {
   /** Endpoint non-streaming (untuk testing / integrasi sederhana). */
   @Post()
   send(@CurrentUser() user: AuthUser, @Body() dto: ChatDto) {
-    return this.chat.chat(dto.conversationId, dto.message, user.id);
+    return this.chat.chat(
+      dto.conversationId,
+      dto.message,
+      user.id,
+      dto.attachments ?? [],
+    );
   }
 
   /** Endpoint streaming SSE — dipakai oleh frontend. */
@@ -45,6 +50,7 @@ export class ChatController {
         dto.conversationId,
         dto.message,
         user.id,
+        dto.attachments ?? [],
       )) {
         write(event);
       }

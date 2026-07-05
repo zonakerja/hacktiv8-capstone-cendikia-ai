@@ -15,7 +15,8 @@ async function bootstrap() {
 
   const express = app.getHttpAdapter().getInstance();
   express.all('/api/auth/*', toNodeHandler(getAuth()));
-  app.use(json({ limit: '5mb' }));
+  // Limit besar untuk lampiran multimodal chat (base64 gambar/PDF).
+  app.use(json({ limit: '25mb' }));
   app.use(urlencoded({ extended: true }));
 
   app.setGlobalPrefix('api');

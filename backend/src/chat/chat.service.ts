@@ -1,12 +1,52 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
-import { ChatTurn, GeminiService } from '../gemini/gemini.service';
+import {
+  ChatAttachment,
+  ChatTurn,
+  GeminiService,
+} from '../gemini/gemini.service';
 import { SettingsService } from '../settings/settings.service';
 import { DocumentsService, RagSource } from '../documents/documents.service';
 
 const HISTORY_LIMIT = 12; // jumlah pesan terakhir yang dikirim ke model
 const HISTORY_CACHE_TTL = 60 * 30; // cache riwayat 30 menit
+
+/**
+ * Konfigurasi parameter Gemini per use-case
+ * (materi "Jenis-Jenis Parameter pada Konfigurasi Gemini"):
+ * - Chat tutor: temperature 0.7 → penjelasan variatif tapi tetap terarah.
+ * - Notebook RAG: temperature 0.2, topK/topP diperketat → jawaban faktual
+ *   dan presisi karena harus setia pada isi sumber.
+ */
+const CHAT_GENERATION = { temperature: 0.7, topP: 0.95, topK: 40 };
+const NOTEBOOK_GENERATION = { temperature: 0.2, topP: 0.9, topK: 20 };
+
+// Lampiran multimodal yang didukung Gemini inlineData.
+const ALLOWED_MIME_EXACT = new Set([
+  'application/pdf',
+  'text/plain',
+  'text/markdown',
+  'text/csv',
+]);
+const MAX_ATTACHMENTS = 3;
+const MAX_ATTACHMENT_BASE64 = 7_000_000; // ± 5 MB per file
+
+/**
+ * Batasan bersama: aplikasi ini murni sarana pembelajaran.
+ * Topik non-edukatif ditolak dengan sopan; topik apa pun yang masih
+ * menyinggung pembelajaran/pendidikan tetap dilayani.
+ */
+const EDUCATION_CONSTRAINT = `
+BATASAN PENTING (wajib dipatuhi):
+- Kamu adalah sarana PEMBELAJARAN & PENDIDIKAN. Tolak permintaan yang sama sekali tidak berkaitan dengan belajar, misalnya: konsultasi percintaan/asmara, konsultasi hukum pribadi (bukan materi pelajaran), curhat masalah pribadi, ajakan mengolok-olok/menghina seseorang, gosip, judi, atau topik tidak relevan lainnya.
+- Saat menolak, awali jawaban persis dengan: "Maaf, saya adalah asisten yang dilatih untuk sarana pembelajaran dan pendidikan." — lalu tawarkan dengan ramah topik belajar yang bisa dibantu.
+- NAMUN, jika permintaan masih menyangkut pembelajaran atau pendidikan meskipun hanya sedikit (mis. hukum sebagai materi kuliah, psikologi percintaan sebagai kajian ilmiah, cara mengelola stres saat ujian, tugas sekolah tentang topik apa pun), JAWAB seperti biasa — apa pun topiknya.`;
 
 export interface StreamEvent {
   type: 'sources' | 'chunk' | 'done' | 'error';
@@ -37,6 +77,7 @@ export class ChatService {
     conversationId: string,
     message: string,
     userId: string,
+    attachments: ChatAttachment[] = [],
   ): AsyncGenerator<StreamEvent> {
     const conversation = await this.prisma.conversation.findFirst({
       where: { id: conversationId, userId },
@@ -44,9 +85,18 @@ export class ChatService {
     if (!conversation) {
       throw new NotFoundException('Percakapan tidak ditemukan');
     }
+    this.validateAttachments(attachments);
 
     await this.prisma.message.create({
-      data: { conversationId, role: 'user', content: message },
+      data: {
+        conversationId,
+        role: 'user',
+        content: message,
+        attachments:
+          attachments.length > 0
+            ? attachments.map((a) => ({ name: a.name, mimeType: a.mimeType }))
+            : undefined,
+      },
     });
     await this.redis.del(this.historyKey(conversationId));
 
@@ -58,6 +108,11 @@ export class ChatService {
       this.settings.getGeminiKey(userId),
     ]);
 
+    // Lampiran multimodal disematkan pada giliran user terakhir.
+    if (attachments.length > 0 && history.length > 0) {
+      history[history.length - 1].attachments = attachments;
+    }
+
     if (sources.length > 0) {
       yield { type: 'sources', sources };
     }
@@ -65,12 +120,13 @@ export class ChatService {
     const systemInstruction = isNotebook
       ? this.buildNotebookPersona(sources)
       : this.buildPersona(conversation.languageStyle, conversation.eduLevel);
+    const generation = isNotebook ? NOTEBOOK_GENERATION : CHAT_GENERATION;
 
     let fullAnswer = '';
     for await (const chunk of this.gemini.generateStream(
       history,
       systemInstruction,
-      { apiKey },
+      { apiKey, ...generation },
     )) {
       fullAnswer += chunk;
       yield { type: 'chunk', text: chunk };
@@ -106,12 +162,18 @@ export class ChatService {
   }
 
   /** Versi non-streaming (fallback / testing via curl). */
-  async chat(conversationId: string, message: string, userId: string) {
+  async chat(
+    conversationId: string,
+    message: string,
+    userId: string,
+    attachments: ChatAttachment[] = [],
+  ) {
     const events: StreamEvent[] = [];
     for await (const event of this.chatStream(
       conversationId,
       message,
       userId,
+      attachments,
     )) {
       events.push(event);
     }
@@ -126,6 +188,30 @@ export class ChatService {
 
   private historyKey(conversationId: string) {
     return `conv:${conversationId}:history`;
+  }
+
+  /** Validasi lampiran multimodal: jumlah, tipe, dan ukuran. */
+  private validateAttachments(attachments: ChatAttachment[]) {
+    if (attachments.length > MAX_ATTACHMENTS) {
+      throw new BadRequestException(
+        `Maksimal ${MAX_ATTACHMENTS} lampiran per pesan`,
+      );
+    }
+    for (const attachment of attachments) {
+      const allowed =
+        attachment.mimeType.startsWith('image/') ||
+        ALLOWED_MIME_EXACT.has(attachment.mimeType);
+      if (!allowed) {
+        throw new BadRequestException(
+          `Tipe file "${attachment.name}" tidak didukung. Gunakan gambar, PDF, atau teks (.txt/.md/.csv)`,
+        );
+      }
+      if (attachment.data.length > MAX_ATTACHMENT_BASE64) {
+        throw new BadRequestException(
+          `File "${attachment.name}" terlalu besar (maksimal ± 5 MB)`,
+        );
+      }
+    }
   }
 
   /** Riwayat percakapan dengan cache Redis di depan PostgreSQL. */
@@ -175,7 +261,8 @@ Aturan ketat:
 - Setiap klaim penting harus menyebutkan nama sumbernya, misal: (Sumber: Nama Dokumen).
 - Jika jawaban tidak ditemukan dalam sumber, katakan dengan jujur bahwa sumber tidak memuat informasi tersebut, lalu sarankan pengguna mengunggah dokumen yang relevan.
 - Gunakan bahasa Indonesia dengan format Markdown yang rapi (heading, daftar, tabel bila perlu).
-- Kamu boleh merangkum, membandingkan antar sumber, membuat kuis, atau menyusun kerangka belajar dari isi sumber.`;
+- Kamu boleh merangkum, membandingkan antar sumber, membuat kuis, atau menyusun kerangka belajar dari isi sumber.
+${EDUCATION_CONSTRAINT}`;
 
     if (sources.length > 0) {
       const context = sources
@@ -210,9 +297,10 @@ Aturan utama:
 - ${styleGuide}
 - Sesuaikan penjelasan untuk ${levelMap[eduLevel] ?? levelMap.umum}.
 - Jelaskan langkah demi langkah. Gunakan format Markdown (heading, daftar, tabel, blok kode) agar mudah dibaca.
+- Jika pengguna melampirkan gambar/dokumen, analisis isinya dengan teliti dan kaitkan dengan pertanyaannya (mis. bantu kerjakan soal di foto, jelaskan diagram, ringkas dokumen).
 - Jika cocok, akhiri dengan satu pertanyaan reflektif singkat untuk menguji pemahaman.
 - Jika diminta membuat kuis, buat soal pilihan ganda beserta kunci jawaban dan pembahasan di bagian akhir.
 - Jika tidak yakin akan suatu fakta, katakan dengan jujur.
-- Tolak dengan sopan pertanyaan yang tidak berkaitan dengan pembelajaran atau pengetahuan.`;
+${EDUCATION_CONSTRAINT}`;
   }
 }

@@ -18,6 +18,14 @@ const ENRICH_PROMPTS: Record<string, string> = {
     'Buat 8 flashcard belajar dari materi berikut dalam format tabel Markdown dua kolom: "Pertanyaan" dan "Jawaban". Buat pertanyaan yang menguji konsep inti.',
 };
 
+// Temperature per aksi (materi "Konfigurasi Gemini"): ringkasan harus setia
+// pada isi (rendah), kuis butuh variasi soal (lebih tinggi).
+const ENRICH_TEMPERATURE: Record<string, number> = {
+  ringkas: 0.3,
+  kuis: 0.7,
+  flashcard: 0.5,
+};
+
 @Injectable()
 export class MaterialsService {
   constructor(
@@ -90,7 +98,7 @@ export class MaterialsService {
     const result = await this.gemini.generate(
       [{ role: 'user', content: prompt }],
       'Kamu adalah asisten belajar yang membantu mahasiswa memahami materi kuliah. Jawab dalam bahasa Indonesia dengan format Markdown yang rapi.',
-      { apiKey, temperature: 0.5 },
+      { apiKey, temperature: ENRICH_TEMPERATURE[action] ?? 0.5 },
     );
 
     if (action === 'ringkas') {

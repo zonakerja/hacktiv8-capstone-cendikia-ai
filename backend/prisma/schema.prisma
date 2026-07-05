@@ -173,6 +173,7 @@ model Message {
   role           String // user | assistant
   content        String
   sources        Json? // sumber RAG: [{ documentTitle, snippet, similarity }]
+  attachments    Json? // metadata lampiran multimodal: [{ name, mimeType }]
   createdAt      DateTime     @default(now())
 
   @@index([conversationId, createdAt])

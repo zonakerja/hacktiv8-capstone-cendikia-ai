@@ -1,6 +1,12 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { BookmarkPlus, FileText, Sparkles } from 'lucide-react';
+import {
+  BookmarkPlus,
+  FileText,
+  Image as ImageIcon,
+  Paperclip,
+  Sparkles,
+} from 'lucide-react';
 import type { Message } from '../types';
 import TypingIndicator from './TypingIndicator';
 
@@ -15,6 +21,25 @@ export default function MessageBubble({
     return (
       <div className="flex animate-fade-in-up justify-end">
         <div className="max-w-[85%] rounded-3xl rounded-br-lg bg-gradient-to-br from-brand-600 to-blue-600 px-5 py-3.5 text-[15px] leading-relaxed text-white shadow-lg shadow-brand-600/20 sm:max-w-[75%]">
+          {message.attachments && message.attachments.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-1.5">
+              {message.attachments.map((attachment, i) => (
+                <span
+                  key={i}
+                  className="inline-flex max-w-[240px] items-center gap-1.5 rounded-lg bg-white/20 px-2.5 py-1 text-[11px] font-semibold"
+                >
+                  {attachment.mimeType.startsWith('image/') ? (
+                    <ImageIcon className="h-3 w-3 shrink-0" />
+                  ) : attachment.mimeType === 'application/pdf' ? (
+                    <FileText className="h-3 w-3 shrink-0" />
+                  ) : (
+                    <Paperclip className="h-3 w-3 shrink-0" />
+                  )}
+                  <span className="truncate">{attachment.name}</span>
+                </span>
+              ))}
+            </div>
+          )}
           <p className="whitespace-pre-wrap">{message.content}</p>
         </div>
       </div>
