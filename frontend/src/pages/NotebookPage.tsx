@@ -345,7 +345,7 @@ export default function NotebookPage() {
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
           <div className="flex-1 overflow-y-auto">
             {messages.length === 0 ? (
-              <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+              <div className="flex min-h-full flex-col items-center justify-center px-6 py-10 text-center">
                 <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-brand-500 to-cyan-400 shadow-xl shadow-brand-500/30">
                   <NotebookPen className="h-8 w-8 text-white" />
                 </div>

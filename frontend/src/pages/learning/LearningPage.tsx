@@ -96,38 +96,38 @@ export default function LearningPage() {
             </div>
           </div>
 
-          {/* Notifikasi + selector jenjang (dikelola di halaman Profil) */}
-          <div className="ml-auto">
+          {/* Selector jenjang (dikelola di halaman Profil) + notifikasi paling kanan */}
+          <div className="ml-auto flex items-center gap-2">
+            {enrollments.length > 0 ? (
+              <>
+                <label className="text-xs font-semibold text-slate-400 dark:text-slate-500">
+                  Jenjang
+                </label>
+                <select
+                  value={enrollmentId ?? ''}
+                  onChange={(e) => changeEnrollment(e.target.value)}
+                  className="max-w-[240px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none transition-colors focus:border-brand-400"
+                >
+                  <option value="">🌐 Semua Jenjang</option>
+                  {enrollments.map((enr) => (
+                    <option key={enr.id} value={enr.id}>
+                      {LEVEL_LABELS[enr.level] ?? enr.level} — {enr.institution}
+                      {enr.isCurrent ? ' ⭐' : ''}
+                    </option>
+                  ))}
+                </select>
+              </>
+            ) : (
+              <Link
+                to="/profile"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 transition-colors hover:border-brand-400 hover:text-brand-700"
+              >
+                <UserRound className="h-3.5 w-3.5" />
+                Atur Profil & Jenjang
+              </Link>
+            )}
             <NotificationBell />
           </div>
-          {enrollments.length > 0 ? (
-            <div className="flex items-center gap-2">
-              <label className="text-xs font-semibold text-slate-400 dark:text-slate-500">
-                Jenjang
-              </label>
-              <select
-                value={enrollmentId ?? ''}
-                onChange={(e) => changeEnrollment(e.target.value)}
-                className="max-w-[240px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none transition-colors focus:border-brand-400"
-              >
-                <option value="">🌐 Semua Jenjang</option>
-                {enrollments.map((enr) => (
-                  <option key={enr.id} value={enr.id}>
-                    {LEVEL_LABELS[enr.level] ?? enr.level} — {enr.institution}
-                    {enr.isCurrent ? ' ⭐' : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : (
-            <Link
-              to="/profile"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 transition-colors hover:border-brand-400 hover:text-brand-700"
-            >
-              <UserRound className="h-3.5 w-3.5" />
-              Atur Profil & Jenjang
-            </Link>
-          )}
         </div>
 
         {/* Tab bar */}

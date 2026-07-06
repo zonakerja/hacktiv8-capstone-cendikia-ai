@@ -317,7 +317,6 @@ export default function ChatPage() {
             </h2>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <NotificationBell />
             <label className="hidden text-xs font-semibold text-slate-400 dark:text-slate-500 sm:inline">
               Gaya
             </label>
@@ -355,6 +354,7 @@ export default function ChatPage() {
                 </option>
               ))}
             </select>
+            <NotificationBell />
           </div>
         </header>
 

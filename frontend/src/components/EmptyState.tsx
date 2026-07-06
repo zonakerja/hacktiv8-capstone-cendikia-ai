@@ -39,7 +39,7 @@ export default function EmptyState({
   onSuggestion: (prompt: string) => void;
 }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center px-6 py-10">
+    <div className="flex min-h-full flex-col items-center justify-center px-6 py-10">
       <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-[2rem] bg-gradient-to-br from-brand-500 via-blue-600 to-cyan-500 shadow-xl shadow-brand-500/30">
         <GraduationCap className="h-10 w-10 text-white" />
       </div>
