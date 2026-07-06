@@ -168,13 +168,13 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="flex h-full flex-col bg-slate-100">
+    <div className="flex h-full flex-col bg-slate-100 dark:bg-slate-950">
       {/* Header halaman */}
-      <header className="border-b border-slate-200 bg-white/90 backdrop-blur">
+      <header className="border-b border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/85 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3.5 sm:px-6">
           <Link
             to="/"
-            className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand-700"
+            className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-500 dark:text-slate-400 transition-colors hover:bg-slate-100 hover:text-brand-700"
           >
             <ArrowLeft className="h-4 w-4" />
             Chat
@@ -184,10 +184,10 @@ export default function ProfilePage() {
               <UserRound className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h1 className="text-lg font-extrabold tracking-tight text-slate-900">
+              <h1 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
                 Profil Saya
               </h1>
-              <p className="-mt-0.5 text-[11px] font-medium text-slate-400">
+              <p className="-mt-0.5 text-[11px] font-medium text-slate-400 dark:text-slate-500">
                 Data diri & jenjang pendidikanmu
               </p>
             </div>
@@ -207,17 +207,17 @@ export default function ProfilePage() {
               .toUpperCase()}
           </div>
           <div>
-            <h2 className="flex items-center gap-2 text-[15px] font-extrabold text-slate-800">
+            <h2 className="flex items-center gap-2 text-[15px] font-extrabold text-slate-800 dark:text-slate-100">
               <UserRound className="h-4 w-4 text-brand-600" />
               Data Diri
             </h2>
-            <p className="text-xs text-slate-400">{session?.user.email}</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500">{session?.user.email}</p>
           </div>
         </div>
 
         <form onSubmit={saveProfile} className="mt-5 space-y-3.5">
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-500">
+            <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
               Nama Lengkap
             </label>
             <input
@@ -231,7 +231,7 @@ export default function ProfilePage() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-500">
+              <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                 No. HP
               </label>
               <input
@@ -244,7 +244,7 @@ export default function ProfilePage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-500">
+              <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                 Tanggal Lahir
               </label>
               <input
@@ -258,7 +258,7 @@ export default function ProfilePage() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-500">
+            <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
               Tentang Saya
             </label>
             <textarea
@@ -288,11 +288,11 @@ export default function ProfilePage() {
         <div className={cardCls}>
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="flex items-center gap-2 text-[15px] font-extrabold text-slate-800">
+              <h2 className="flex items-center gap-2 text-[15px] font-extrabold text-slate-800 dark:text-slate-100">
                 <GraduationCap className="h-4 w-4 text-brand-600" />
                 Jenjang Pendidikan
               </h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
                 Tambahkan semua jenjang & kampusmu — dari SMA sampai kuliah,
                 bahkan 2 kampus sekaligus. Jenjang berbintang ⭐ menjadi
                 konteks aktif; gunakan selector di kanan atas untuk berpindah.
@@ -307,7 +307,7 @@ export default function ProfilePage() {
 
         {enrollments.length === 0 && (
           <div className={cardCls}>
-            <p className="text-center text-sm text-slate-400">
+            <p className="text-center text-sm text-slate-400 dark:text-slate-500">
               Belum ada jenjang. Tambahkan sekolah/kampusmu untuk memisahkan
               jadwal, mata kuliah, dan IPK per jenjang.
             </p>
@@ -321,24 +321,24 @@ export default function ProfilePage() {
                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
                   enr.isCurrent
                     ? 'bg-gradient-to-br from-brand-500 to-cyan-400 text-white shadow-md shadow-brand-500/30'
-                    : 'bg-slate-100 text-slate-400'
+                    : 'bg-slate-100 dark:bg-slate-950 text-slate-400 dark:text-slate-500'
                 }`}
               >
                 <School className="h-5 w-5" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-extrabold text-slate-800">
+                  <p className="text-sm font-extrabold text-slate-800 dark:text-slate-100">
                     {enr.institution}
                   </p>
-                  <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-bold text-brand-700">
+                  <span className="rounded-full bg-brand-100 dark:bg-brand-500/20 px-2 py-0.5 text-[10px] font-bold text-brand-700 dark:text-brand-300">
                     {LEVEL_LABELS[enr.level] ?? enr.level}
                   </span>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                       enr.status === 'aktif'
                         ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-slate-100 text-slate-500'
+                        : 'bg-slate-100 dark:bg-slate-950 text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {ENROLLMENT_STATUS_LABELS[enr.status] ?? enr.status}
@@ -350,12 +350,12 @@ export default function ProfilePage() {
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {enr.major && <span>{enr.major} · </span>}
                   {enr.studentNumber && <span>NIM/NIS: {enr.studentNumber} · </span>}
                   {enr.startYear ?? '?'}–{enr.endYear ?? 'sekarang'}
                 </p>
-                <p className="mt-0.5 text-[11px] text-slate-400">
+                <p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">
                   {enr._count?.courses ?? 0} matkul ·{' '}
                   {enr._count?.activities ?? 0} aktivitas
                 </p>
@@ -365,20 +365,20 @@ export default function ProfilePage() {
                   <button
                     onClick={() => activate(enr)}
                     title="Jadikan konteks aktif"
-                    className="rounded-lg p-2 text-slate-400 hover:bg-amber-50 hover:text-amber-500"
+                    className="rounded-lg p-2 text-slate-400 dark:text-slate-500 hover:bg-amber-50 hover:text-amber-500"
                   >
                     <BadgeCheck className="h-4 w-4" />
                   </button>
                 )}
                 <button
                   onClick={() => openEditEnrollment(enr)}
-                  className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600"
+                  className="rounded-lg p-2 text-slate-400 dark:text-slate-500 hover:bg-slate-100 hover:text-brand-600"
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
                 <button
                   onClick={() => deleteEnrollment(enr)}
-                  className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-rose-500"
+                  className="rounded-lg p-2 text-slate-400 dark:text-slate-500 hover:bg-slate-100 hover:text-rose-500"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -395,16 +395,16 @@ export default function ProfilePage() {
           onClick={() => setEditing(null)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-slate-900">
+              <h3 className="text-lg font-extrabold text-slate-900 dark:text-slate-50">
                 {editing === 'new' ? 'Jenjang Baru' : 'Edit Jenjang'}
               </h3>
               <button
                 onClick={() => setEditing(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                className="rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-slate-100"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -412,7 +412,7 @@ export default function ProfilePage() {
 
             <form onSubmit={saveEnrollment} className="mt-4 space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-500">
+                <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                   Nama Sekolah / Kampus *
                 </label>
                 <input
@@ -428,7 +428,7 @@ export default function ProfilePage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-500">
+                  <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                     Jenjang
                   </label>
                   <select
@@ -444,7 +444,7 @@ export default function ProfilePage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-500">
+                  <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                     Status
                   </label>
                   <select
@@ -467,7 +467,7 @@ export default function ProfilePage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-500">
+                  <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                     Jurusan / Prodi
                   </label>
                   <input
@@ -478,7 +478,7 @@ export default function ProfilePage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-500">
+                  <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                     NIS / NIM
                   </label>
                   <input
@@ -494,7 +494,7 @@ export default function ProfilePage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-500">
+                  <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                     Tahun Masuk
                   </label>
                   <input
@@ -509,7 +509,7 @@ export default function ProfilePage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-500">
+                  <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                     Tahun Selesai (opsional)
                   </label>
                   <input

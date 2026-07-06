@@ -81,7 +81,7 @@ export default function AttendanceTab({
   if (courses.length === 0) {
     return (
       <div className={cardCls}>
-        <p className="text-center text-sm text-slate-400">
+        <p className="text-center text-sm text-slate-400 dark:text-slate-500">
           Tambahkan mata kuliah dulu di tab{' '}
           <span className="font-bold text-brand-600">Jadwal</span> untuk mulai
           mencatat kehadiran.
@@ -112,7 +112,7 @@ export default function AttendanceTab({
 
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-500">
+              <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                 Tanggal pertemuan
               </label>
               <input
@@ -123,7 +123,7 @@ export default function AttendanceTab({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-bold text-slate-500">
+              <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                 Catatan (opsional)
               </label>
               <input
@@ -151,7 +151,7 @@ export default function AttendanceTab({
               {error}
             </p>
           )}
-          <p className="mt-3 text-xs text-slate-400">
+          <p className="mt-3 text-xs text-slate-400 dark:text-slate-500">
             Satu catatan per matkul per tanggal — klik status lain di tanggal
             yang sama untuk mengubahnya. Kehadiran otomatis masuk komponen
             nilai "Kehadiran" di IPK Tracker.
@@ -159,13 +159,13 @@ export default function AttendanceTab({
         </section>
 
         <section className={cardCls}>
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
             Tingkat Kehadiran
           </p>
-          <p className="mt-1 text-4xl font-extrabold tracking-tight text-slate-900">
+          <p className="mt-1 text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
             {stats.rate !== null ? `${stats.rate}%` : '—'}
           </p>
-          <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100">
+          <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-950">
             <div
               className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all"
               style={{ width: `${stats.rate ?? 0}%` }}
@@ -175,12 +175,12 @@ export default function AttendanceTab({
             {Object.entries(ATTENDANCE_META).map(([status, meta]) => (
               <div
                 key={status}
-                className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5"
+                className="flex items-center justify-between rounded-lg bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5"
               >
-                <span className="font-semibold text-slate-500">
+                <span className="font-semibold text-slate-500 dark:text-slate-400">
                   {meta.label}
                 </span>
-                <span className="font-extrabold text-slate-800">
+                <span className="font-extrabold text-slate-800 dark:text-slate-100">
                   {stats.counts[status] ?? 0}
                 </span>
               </div>
@@ -191,11 +191,11 @@ export default function AttendanceTab({
 
       {/* Riwayat */}
       <section className={cardCls}>
-        <h3 className="text-[15px] font-extrabold text-slate-800">
+        <h3 className="text-[15px] font-extrabold text-slate-800 dark:text-slate-100">
           Riwayat Kehadiran{activeCourse ? ` — ${activeCourse.name}` : ''}
         </h3>
         {records.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-400">
+          <p className="mt-3 text-sm text-slate-400 dark:text-slate-500">
             Belum ada catatan kehadiran untuk mata kuliah ini.
           </p>
         ) : (
@@ -212,17 +212,17 @@ export default function AttendanceTab({
                   >
                     {meta.label}
                   </span>
-                  <span className="text-sm font-semibold text-slate-700">
+                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                     {fmtDate(r.date)}
                   </span>
                   {r.note && (
-                    <span className="truncate text-xs text-slate-400">
+                    <span className="truncate text-xs text-slate-400 dark:text-slate-500">
                       · {r.note}
                     </span>
                   )}
                   <button
                     onClick={() => remove(r.id)}
-                    className="ml-auto hidden rounded-lg p-1.5 text-slate-300 hover:text-rose-500 group-hover:block"
+                    className="ml-auto hidden rounded-lg p-1.5 text-slate-300 dark:text-slate-600 hover:text-rose-500 group-hover:block"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

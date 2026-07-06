@@ -241,7 +241,7 @@ export default function MaterialsTab({
 
     return (
       <div className="space-y-4">
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-slate-500 dark:text-slate-400">
           Materi terisolasi per folder — pilih mata kuliah, Catatan Umum, atau
           folder custom-mu.
         </p>
@@ -259,22 +259,22 @@ export default function MaterialsTab({
                 <card.icon className="h-5 w-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-extrabold text-slate-800">
+                <p className="truncate text-sm font-extrabold text-slate-800 dark:text-slate-100">
                   {card.label}
                 </p>
-                <p className="truncate text-xs text-slate-400">{card.sub}</p>
+                <p className="truncate text-xs text-slate-400 dark:text-slate-500">{card.sub}</p>
                 <p className="mt-0.5 text-[11px] font-bold text-brand-600">
                   {countFor(card.id)} materi
                 </p>
               </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-brand-500" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600 group-hover:text-brand-500" />
             </button>
           ))}
 
           {/* Buat folder custom */}
           <button
             onClick={newCustomFolder}
-            className="flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-200 bg-white/50 p-5 text-sm font-bold text-slate-400 transition-colors hover:border-brand-400 hover:text-brand-600"
+            className="flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 bg-white/50 p-5 text-sm font-bold text-slate-400 dark:text-slate-500 transition-colors hover:border-brand-400 hover:text-brand-600"
           >
             <FolderPlus className="h-5 w-5" />
             Folder Custom Baru
@@ -291,12 +291,12 @@ export default function MaterialsTab({
       <div className="flex items-center gap-3">
         <button
           onClick={() => setFolder(null)}
-          className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-500 transition-colors hover:bg-white hover:text-brand-700"
+          className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-500 dark:text-slate-400 transition-colors hover:bg-white hover:text-brand-700"
         >
           <ArrowLeft className="h-4 w-4" />
           Semua Folder
         </button>
-        <span className="text-slate-300">/</span>
+        <span className="text-slate-300 dark:text-slate-600">/</span>
         <div className="flex items-center gap-2">
           {activeCourse && (
             <span
@@ -304,10 +304,10 @@ export default function MaterialsTab({
               style={{ backgroundColor: activeCourse.color }}
             />
           )}
-          <h2 className="text-[15px] font-extrabold text-slate-800">
+          <h2 className="text-[15px] font-extrabold text-slate-800 dark:text-slate-100">
             {folderLabel}
           </h2>
-          <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-bold text-brand-700">
+          <span className="rounded-full bg-brand-100 dark:bg-brand-500/20 px-2 py-0.5 text-[10px] font-bold text-brand-700 dark:text-brand-300">
             {visibleMaterials.length} materi
           </span>
         </div>
@@ -334,7 +334,7 @@ export default function MaterialsTab({
           <button
             onClick={() => fileInput.current?.click()}
             disabled={uploading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white py-2.5 text-[13px] font-semibold text-slate-500 transition-colors hover:border-brand-400 hover:text-brand-600 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white dark:bg-slate-900 py-2.5 text-[13px] font-semibold text-slate-500 dark:text-slate-400 transition-colors hover:border-brand-400 hover:text-brand-600 disabled:opacity-50"
           >
             {uploading ? (
               <>
@@ -350,7 +350,7 @@ export default function MaterialsTab({
           </button>
           {visibleMaterials.length === 0 && (
             <div className={cardCls}>
-              <p className="text-center text-sm text-slate-400">
+              <p className="text-center text-sm text-slate-400 dark:text-slate-500">
                 Folder ini masih kosong — tulis materi baru atau upload
                 dokumen.
               </p>
@@ -362,19 +362,19 @@ export default function MaterialsTab({
               onClick={() => openMaterial(material)}
               className={`group flex w-full items-start gap-2.5 rounded-2xl border p-3.5 text-left shadow-sm transition-colors ${
                 material.id === selectedId
-                  ? 'border-brand-400 bg-brand-50/60'
-                  : 'border-slate-200 bg-white hover:border-brand-200'
+                  ? 'border-brand-400 bg-brand-50/60 dark:bg-brand-500/10'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-brand-200'
               }`}
             >
               <BookMarked
                 className={`mt-0.5 h-4 w-4 shrink-0 ${
                   material.id === selectedId
                     ? 'text-brand-600'
-                    : 'text-slate-400'
+                    : 'text-slate-400 dark:text-slate-500'
                 }`}
               />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-slate-800">
+                <p className="truncate text-sm font-bold text-slate-800 dark:text-slate-100">
                   {material.title}
                 </p>
                 {material.summary && (
@@ -388,7 +388,7 @@ export default function MaterialsTab({
                   e.stopPropagation();
                   handleDelete(material);
                 }}
-                className="hidden h-4 w-4 shrink-0 text-slate-300 hover:text-rose-500 group-hover:block"
+                className="hidden h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600 hover:text-rose-500 group-hover:block"
               />
             </button>
           ))}
@@ -459,7 +459,7 @@ export default function MaterialsTab({
                 <Sparkles className="h-4 w-4" />
                 Ringkasan AI
               </h4>
-              <div className="prose prose-sm mt-2 max-w-none prose-slate">
+              <div className="prose prose-sm mt-2 max-w-none prose-slate dark:prose-invert">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
                   {selected.summary}
                 </ReactMarkdown>
@@ -478,7 +478,7 @@ export default function MaterialsTab({
                     ? 'Kuis dari Materi'
                     : 'Flashcard Belajar'}
               </h4>
-              <div className="prose prose-sm mt-2 max-w-none prose-slate">
+              <div className="prose prose-sm mt-2 max-w-none prose-slate dark:prose-invert">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
                   {aiResult.result}
                 </ReactMarkdown>

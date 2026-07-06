@@ -19,6 +19,9 @@
 | 🔑 **Gemini API Key per User** | Setelah login, halaman perantara meminta API key (boleh di-skip). Key tersimpan per akun; fallback ke key global di `.env` |
 | 🤖 **Tutor AI "Cendekia"** | Persona tutor yang sabar & menyenangkan, ditenagai **Gemini 2.5 Flash** — chat murni tanpa campuran dokumen. Mendukung **lampiran multimodal** (gambar/PDF/teks, maks 3 file @ 4 MB) — foto soal langsung bisa dibahas |
 | 🎓 **Batasan Edukasi (System Instruction)** | Chatbot & Notebook **hanya melayani topik pembelajaran** — konsultasi percintaan, hukum pribadi, curhat, atau olok-olok ditolak sopan dengan kalimat baku; namun topik apa pun yang masih menyangkut pendidikan tetap dijawab |
+| 🌗 **Dark Mode** | Toggle tema terang/gelap dari sidebar, mengikuti preferensi sistem saat pertama kali & tersimpan di perangkat |
+| ↔️ **Sidebar Collapsible** | Sidebar bisa diciutkan ke mode ikon-saja untuk ruang layar lebih luas; pilihan tersimpan |
+| 🔔 **Pusat Notifikasi Pengingat** | Lonceng notifikasi mengumpulkan deadline tugas/praktikum/ujian (≤ 7 hari & yang terlambat) plus jadwal kuliah & aktivitas hari ini, dengan badge jumlah belum dibaca |
 | 📓 **Notebook RAG (ala NotebookLM)** | Halaman terpisah dari chat: unggah sumber (.pdf / .txt / .md) → chunking → embedding **gemini-embedding-001** → **PostgreSQL + pgvector**. Chat notebook menjawab **hanya dari sumber** lengkap dengan kutipan & skor kemiripan |
 | ⚡ **Streaming SSE** | Jawaban mengalir kata-per-kata secara real-time seperti ChatGPT |
 | 🎨 **Parameter Kreatif** | **Gaya bahasa** (santai/formal) dan **jenjang pendidikan** (SD/SMP/SMA/Kuliah/Umum) — system prompt beradaptasi otomatis |

@@ -20,6 +20,9 @@ import Sidebar from '../components/Sidebar';
 import MessageBubble from '../components/MessageBubble';
 import EmptyState from '../components/EmptyState';
 import SaveToMaterialModal from '../components/SaveToMaterialModal';
+import NotificationBell from '../components/NotificationBell';
+
+const COLLAPSE_KEY = 'cendekia:sidebar-collapsed';
 
 const STYLE_OPTIONS = [
   { value: 'santai', label: '😊 Santai' },
@@ -72,6 +75,16 @@ export default function ChatPage() {
   const [error, setError] = useState<string | null>(null);
   const [saveContent, setSaveContent] = useState<string | null>(null);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem(COLLAPSE_KEY) === '1',
+  );
+
+  const toggleCollapse = () => {
+    setCollapsed((prev) => {
+      localStorage.setItem(COLLAPSE_KEY, prev ? '0' : '1');
+      return !prev;
+    });
+  };
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -273,6 +286,8 @@ export default function ChatPage() {
         <Sidebar
           conversations={conversations}
           activeId={activeId}
+          collapsed={collapsed}
+          onToggleCollapse={toggleCollapse}
           onNewChat={() => {
             newChat();
             setSidebarOpen(false);
@@ -285,24 +300,25 @@ export default function ChatPage() {
         />
       </div>
 
-      <main className="flex min-w-0 flex-1 flex-col bg-slate-100">
+      <main className="flex min-w-0 flex-1 flex-col bg-slate-100 dark:bg-slate-950">
         {/* Header */}
-        <header className="flex items-center justify-between gap-4 border-b border-slate-200 bg-white/80 px-4 py-3.5 backdrop-blur sm:px-6">
+        <header className="flex items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 px-4 py-3.5 backdrop-blur sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               onClick={() => setSidebarOpen(true)}
               title="Buka menu"
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden"
+              className="rounded-lg p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
             <BookOpen className="hidden h-5 w-5 shrink-0 text-brand-600 sm:block" />
-            <h2 className="truncate text-[15px] font-bold text-slate-800">
+            <h2 className="truncate text-[15px] font-bold text-slate-800 dark:text-slate-100">
               {activeId ? activeTitle : 'Mulai belajar hal baru'}
             </h2>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <label className="text-xs font-semibold text-slate-400">
+            <NotificationBell />
+            <label className="hidden text-xs font-semibold text-slate-400 dark:text-slate-500 sm:inline">
               Gaya
             </label>
             <select
@@ -313,7 +329,7 @@ export default function ChatPage() {
                     .value as ChatSettings['languageStyle'],
                 })
               }
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none transition-colors focus:border-brand-400"
+              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none transition-colors focus:border-brand-400"
             >
               {STYLE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -321,7 +337,7 @@ export default function ChatPage() {
                 </option>
               ))}
             </select>
-            <label className="ml-1 text-xs font-semibold text-slate-400">
+            <label className="ml-1 text-xs font-semibold text-slate-400 dark:text-slate-500">
               Jenjang
             </label>
             <select
@@ -331,7 +347,7 @@ export default function ChatPage() {
                   eduLevel: e.target.value as ChatSettings['eduLevel'],
                 })
               }
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none transition-colors focus:border-brand-400"
+              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none transition-colors focus:border-brand-400"
             >
               {LEVEL_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -378,7 +394,7 @@ export default function ChatPage() {
               e.preventDefault();
               sendMessage(input);
             }}
-            className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-2.5 shadow-lg shadow-slate-200/60 focus-within:border-brand-300"
+            className="mx-auto max-w-3xl rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 shadow-lg shadow-slate-200/60 focus-within:border-brand-300"
           >
             {/* Chips lampiran terpilih */}
             {pendingFiles.length > 0 && (
@@ -386,7 +402,7 @@ export default function ChatPage() {
                 {pendingFiles.map((file, i) => (
                   <span
                     key={`${file.name}-${i}`}
-                    className="inline-flex max-w-[220px] items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-[11px] font-semibold text-brand-700"
+                    className="inline-flex max-w-[220px] items-center gap-1.5 rounded-lg border border-brand-200 dark:border-brand-500/30 bg-brand-50 dark:bg-brand-500/15 px-2.5 py-1 text-[11px] font-semibold text-brand-700 dark:text-brand-300"
                   >
                     {file.type.startsWith('image/') ? (
                       <ImageIcon className="h-3 w-3 shrink-0" />
@@ -426,7 +442,7 @@ export default function ChatPage() {
                 onClick={() => attachInputRef.current?.click()}
                 disabled={pendingFiles.length >= MAX_FILES}
                 title="Lampirkan gambar / PDF / dokumen (maks 3 file, 4 MB per file)"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand-600 disabled:opacity-40"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 dark:text-slate-500 transition-colors hover:bg-brand-50 hover:text-brand-600 disabled:opacity-40"
               >
                 <Paperclip className="h-5 w-5" />
               </button>
@@ -446,7 +462,7 @@ export default function ChatPage() {
                     sendMessage(input);
                   }
                 }}
-                className="max-h-40 flex-1 resize-none bg-transparent px-1 py-2 text-[15px] text-slate-800 outline-none placeholder:text-slate-400"
+                className="max-h-40 flex-1 resize-none bg-transparent px-1 py-2 text-[15px] text-slate-800 dark:text-slate-100 outline-none placeholder:text-slate-400"
               />
               <button
                 type="submit"
@@ -458,7 +474,7 @@ export default function ChatPage() {
               </button>
             </div>
           </form>
-          <p className="mt-2 text-center text-[11px] text-slate-400">
+          <p className="mt-2 text-center text-[11px] text-slate-400 dark:text-slate-500">
             Cendekia bisa saja keliru — selalu periksa kembali informasi
             penting. 🎓
           </p>

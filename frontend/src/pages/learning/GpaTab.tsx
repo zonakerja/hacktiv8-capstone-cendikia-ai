@@ -77,7 +77,7 @@ export default function GpaTab({ enrollmentId }: { enrollmentId?: string }) {
 
   if (!gpa) {
     return (
-      <p className="py-10 text-center text-sm text-slate-400">
+      <p className="py-10 text-center text-sm text-slate-400 dark:text-slate-500">
         Memuat data IPK...
       </p>
     );
@@ -224,7 +224,7 @@ export default function GpaTab({ enrollmentId }: { enrollmentId?: string }) {
 
       {gpa.courses.length === 0 && (
         <div className={cardCls}>
-          <p className="text-center text-sm text-slate-400">
+          <p className="text-center text-sm text-slate-400 dark:text-slate-500">
             Tambahkan mata kuliah di tab{' '}
             <span className="font-bold text-brand-600">Jadwal</span>, lalu susun
             komponen penilaiannya di sini.
@@ -247,10 +247,10 @@ export default function GpaTab({ enrollmentId }: { enrollmentId?: string }) {
                 style={{ backgroundColor: course.color }}
               />
               <div className="min-w-0 flex-1">
-                <h3 className="truncate text-[15px] font-extrabold text-slate-800">
+                <h3 className="truncate text-[15px] font-extrabold text-slate-800 dark:text-slate-100">
                   {course.name}
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-400 dark:text-slate-500">
                   {course.code && `${course.code} · `}
                   {course.sks} SKS
                   {course.attendanceRate !== null &&
@@ -259,15 +259,15 @@ export default function GpaTab({ enrollmentId }: { enrollmentId?: string }) {
               </div>
               <div className="flex items-center gap-2.5">
                 {course.finalScore !== null && (
-                  <p className="text-sm font-bold text-slate-600">
+                  <p className="text-sm font-bold text-slate-600 dark:text-slate-300">
                     Nilai akhir:{' '}
-                    <span className="text-slate-900">{course.finalScore}</span>
+                    <span className="text-slate-900 dark:text-slate-50">{course.finalScore}</span>
                   </p>
                 )}
                 {course.letter && (
                   <span
                     className={`flex items-center gap-1 rounded-full px-3 py-1 text-sm font-extrabold ${
-                      LETTER_CLS[course.letter] ?? 'bg-slate-100 text-slate-600'
+                      LETTER_CLS[course.letter] ?? 'bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     <Award className="h-3.5 w-3.5" />
@@ -286,7 +286,7 @@ export default function GpaTab({ enrollmentId }: { enrollmentId?: string }) {
                 return (
                   <div
                     key={i}
-                    className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 p-2"
+                    className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-2"
                   >
                     <input
                       value={row.name}
@@ -322,7 +322,7 @@ export default function GpaTab({ enrollmentId }: { enrollmentId?: string }) {
                         }
                         className={`${inputCls} !w-20 !py-1.5 text-center text-xs font-bold`}
                       />
-                      <span className="text-xs font-bold text-slate-400">
+                      <span className="text-xs font-bold text-slate-400 dark:text-slate-500">
                         %
                       </span>
                     </div>
@@ -360,7 +360,7 @@ export default function GpaTab({ enrollmentId }: { enrollmentId?: string }) {
                           ),
                         }))
                       }
-                      className="ml-auto rounded-lg p-1.5 text-slate-300 hover:text-rose-500"
+                      className="ml-auto rounded-lg p-1.5 text-slate-300 dark:text-slate-600 hover:text-rose-500"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -429,21 +429,21 @@ export default function GpaTab({ enrollmentId }: { enrollmentId?: string }) {
           onClick={() => setScaleOpen(false)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-slate-900">
+              <h3 className="text-lg font-extrabold text-slate-900 dark:text-slate-50">
                 Skala Nilai
               </h3>
               <button
                 onClick={() => setScaleOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                className="rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-slate-100"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-slate-400">
+            <p className="mt-1 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
               Atur rentang nilai angka, huruf mutu, dan bobotnya. Rentang tiap
               huruf berlaku dari nilai minimumnya hingga batas huruf di
               atasnya.
@@ -451,7 +451,7 @@ export default function GpaTab({ enrollmentId }: { enrollmentId?: string }) {
             </p>
 
             <div className="mt-4">
-              <div className="grid grid-cols-[1fr_1fr_1fr_2rem] gap-2 px-1 pb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+              <div className="grid grid-cols-[1fr_1fr_1fr_2rem] gap-2 px-1 pb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">
                 <span>Huruf</span>
                 <span>Nilai Minimum</span>
                 <span>Bobot (0-4)</span>
@@ -512,7 +512,7 @@ export default function GpaTab({ enrollmentId }: { enrollmentId?: string }) {
                         setScaleRows((rows) => rows.filter((_, j) => j !== i))
                       }
                       disabled={scaleRows.length <= 2}
-                      className="rounded-lg p-1.5 text-slate-300 hover:text-rose-500 disabled:opacity-30"
+                      className="rounded-lg p-1.5 text-slate-300 dark:text-slate-600 hover:text-rose-500 disabled:opacity-30"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>

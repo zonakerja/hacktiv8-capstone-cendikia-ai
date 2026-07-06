@@ -73,13 +73,13 @@ export default function CalendarSection() {
       {/* Grid kalender */}
       <section className={`${cardCls} lg:col-span-2`}>
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-extrabold text-slate-800">
+          <h2 className="text-lg font-extrabold text-slate-800 dark:text-slate-100">
             {MONTH_NAMES[cursor.getMonth()]} {cursor.getFullYear()}
           </h2>
           <div className="flex items-center gap-1">
             <button
               onClick={() => moveMonth(-1)}
-              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+              className="rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -95,7 +95,7 @@ export default function CalendarSection() {
             </button>
             <button
               onClick={() => moveMonth(1)}
-              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+              className="rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -106,7 +106,7 @@ export default function CalendarSection() {
           {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((d) => (
             <div
               key={d}
-              className="py-1 text-[11px] font-bold uppercase tracking-wide text-slate-400"
+              className="py-1 text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500"
             >
               {d}
             </div>
@@ -125,8 +125,8 @@ export default function CalendarSection() {
                   isSelected
                     ? 'bg-gradient-to-br from-brand-600 to-blue-600 font-bold text-white shadow-md shadow-brand-500/30'
                     : isToday
-                      ? 'bg-brand-50 font-bold text-brand-700 ring-1 ring-brand-300'
-                      : 'text-slate-700 hover:bg-slate-100'
+                      ? 'bg-brand-50 dark:bg-brand-500/15 font-bold text-brand-700 dark:text-brand-300 ring-1 ring-brand-300'
+                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100'
                 }`}
               >
                 {date.getDate()}
@@ -153,7 +153,7 @@ export default function CalendarSection() {
 
       {/* Detail hari terpilih */}
       <section className={cardCls}>
-        <h3 className="text-[15px] font-extrabold text-slate-800">
+        <h3 className="text-[15px] font-extrabold text-slate-800 dark:text-slate-100">
           {selected.toLocaleDateString('id-ID', {
             weekday: 'long',
             day: 'numeric',
@@ -161,7 +161,7 @@ export default function CalendarSection() {
           })}
         </h3>
         {selectedTasks.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-400">
+          <p className="mt-3 text-sm text-slate-400 dark:text-slate-500">
             Tidak ada deadline di tanggal ini.
           </p>
         ) : (
@@ -172,13 +172,13 @@ export default function CalendarSection() {
               return (
                 <li
                   key={task.id}
-                  className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-3"
+                  className="rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-3.5 py-3"
                 >
                   <p
                     className={`text-sm font-bold ${
                       task.status === 'selesai'
-                        ? 'text-slate-400 line-through'
-                        : 'text-slate-800'
+                        ? 'text-slate-400 dark:text-slate-500 line-through'
+                        : 'text-slate-800 dark:text-slate-100'
                     }`}
                   >
                     {task.title}
@@ -205,7 +205,7 @@ export default function CalendarSection() {
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-[11px] text-slate-400">
+                  <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
                     {fmtDateTime(task.dueDate)}
                   </p>
                 </li>

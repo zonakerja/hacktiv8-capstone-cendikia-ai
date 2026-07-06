@@ -267,7 +267,7 @@ export default function ScheduleTab({
       {/* Jadwal mingguan gabungan */}
       <section className={cardCls}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[15px] font-extrabold text-slate-800">
+          <h2 className="text-[15px] font-extrabold text-slate-800 dark:text-slate-100">
             Jadwal Mingguan
           </h2>
           <div className="flex gap-2">
@@ -287,31 +287,31 @@ export default function ScheduleTab({
             return (
               <div
                 key={day}
-                className="rounded-xl border border-slate-100 bg-slate-50/60 p-2.5"
+                className="rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-2.5"
               >
-                <p className="pb-2 text-center text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                <p className="pb-2 text-center text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">
                   {day}
                 </p>
                 <div className="space-y-1.5">
                   {items.length === 0 && (
-                    <p className="py-2 text-center text-[11px] text-slate-300">
+                    <p className="py-2 text-center text-[11px] text-slate-300 dark:text-slate-600">
                       —
                     </p>
                   )}
                   {items.map((item, j) => (
                     <div
                       key={j}
-                      className={`rounded-lg border-l-4 bg-white p-2 shadow-sm ${
+                      className={`rounded-lg border-l-4 bg-white dark:bg-slate-900 p-2 shadow-sm ${
                         item.kind === 'activity'
-                          ? 'border border-dashed border-slate-200'
+                          ? 'border border-dashed border-slate-200 dark:border-slate-700'
                           : ''
                       }`}
                       style={{ borderLeftColor: item.color }}
                     >
-                      <p className="truncate text-[11px] font-bold text-slate-800">
+                      <p className="truncate text-[11px] font-bold text-slate-800 dark:text-slate-100">
                         {item.name}
                       </p>
-                      <p className="text-[10px] font-semibold text-slate-500">
+                      <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                         {item.startTime}–{item.endTime}
                       </p>
                       {item.badge && (
@@ -332,13 +332,13 @@ export default function ScheduleTab({
 
       {/* Daftar mata kuliah */}
       <section>
-        <h3 className="pb-3 text-sm font-extrabold uppercase tracking-wide text-slate-400">
+        <h3 className="pb-3 text-sm font-extrabold uppercase tracking-wide text-slate-400 dark:text-slate-500">
           Mata Kuliah
         </h3>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {courses.length === 0 && (
             <div className={`${cardCls} sm:col-span-2 lg:col-span-3`}>
-              <p className="text-center text-sm text-slate-400">
+              <p className="text-center text-sm text-slate-400 dark:text-slate-500">
                 Belum ada mata kuliah. Klik{' '}
                 <span className="font-bold text-brand-600">+ Mata Kuliah</span>{' '}
                 untuk mulai menyusun jadwalmu.
@@ -353,10 +353,10 @@ export default function ScheduleTab({
                   style={{ backgroundColor: course.color }}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-extrabold text-slate-800">
+                  <p className="truncate text-sm font-extrabold text-slate-800 dark:text-slate-100">
                     {course.name}
                   </p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-400 dark:text-slate-500">
                     {course.code && <span>{course.code} · </span>}
                     {course.sks} SKS
                     {course.enrollment && (
@@ -367,19 +367,19 @@ export default function ScheduleTab({
                 <div className="hidden shrink-0 gap-1 group-hover:flex">
                   <button
                     onClick={() => openEdit(course)}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-brand-600"
+                    className="rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-slate-100 hover:text-brand-600"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
                   <button
                     onClick={() => handleDelete(course)}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-500"
+                    className="rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-slate-100 hover:text-rose-500"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
-              <div className="mt-3 space-y-1 text-xs text-slate-500">
+              <div className="mt-3 space-y-1 text-xs text-slate-500 dark:text-slate-400">
                 {course.lecturer && (
                   <p className="flex items-center gap-1.5">
                     <User className="h-3 w-3" /> {course.lecturer}
@@ -408,13 +408,13 @@ export default function ScheduleTab({
 
       {/* Daftar aktivitas non-akademik */}
       <section>
-        <h3 className="pb-3 text-sm font-extrabold uppercase tracking-wide text-slate-400">
+        <h3 className="pb-3 text-sm font-extrabold uppercase tracking-wide text-slate-400 dark:text-slate-500">
           Aktivitas Non-Akademik
         </h3>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {activities.length === 0 && (
             <div className={`${cardCls} sm:col-span-2 lg:col-span-3`}>
-              <p className="text-center text-sm text-slate-400">
+              <p className="text-center text-sm text-slate-400 dark:text-slate-500">
                 Belum ada aktivitas. Tambahkan organisasi, olahraga, kerja
                 paruh waktu, les, dan kegiatan rutin lainnya.
               </p>
@@ -432,10 +432,10 @@ export default function ScheduleTab({
                     style={{ backgroundColor: activity.color }}
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-extrabold text-slate-800">
+                    <p className="truncate text-sm font-extrabold text-slate-800 dark:text-slate-100">
                       {activity.name}
                     </p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-slate-400 dark:text-slate-500">
                       {DAY_NAMES[activity.dayOfWeek - 1]},{' '}
                       {activity.startTime}–{activity.endTime}
                     </p>
@@ -443,19 +443,19 @@ export default function ScheduleTab({
                   <div className="hidden shrink-0 gap-1 group-hover:flex">
                     <button
                       onClick={() => openEditActivity(activity)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-brand-600"
+                      className="rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-slate-100 hover:text-brand-600"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => handleDeleteActivity(activity)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-500"
+                      className="rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-slate-100 hover:text-rose-500"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${meta.cls}`}
                   >
@@ -468,7 +468,7 @@ export default function ScheduleTab({
                     </span>
                   )}
                   {activity.notes && (
-                    <span className="truncate text-slate-400">
+                    <span className="truncate text-slate-400 dark:text-slate-500">
                       · {activity.notes}
                     </span>
                   )}
@@ -486,16 +486,16 @@ export default function ScheduleTab({
           onClick={() => setEditing(null)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-slate-900">
+              <h3 className="text-lg font-extrabold text-slate-900 dark:text-slate-50">
                 {editing === 'new' ? 'Mata Kuliah Baru' : 'Edit Mata Kuliah'}
               </h3>
               <button
                 onClick={() => setEditing(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                className="rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-slate-100"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -504,7 +504,7 @@ export default function ScheduleTab({
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               <div className="grid grid-cols-3 gap-3">
                 <div className="col-span-2">
-                  <label className="mb-1 block text-xs font-bold text-slate-500">
+                  <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                     Nama Mata Kuliah *
                   </label>
                   <input
@@ -516,7 +516,7 @@ export default function ScheduleTab({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-500">
+                  <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                     SKS
                   </label>
                   <input
@@ -534,7 +534,7 @@ export default function ScheduleTab({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-500">
+                  <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                     Kode
                   </label>
                   <input
@@ -545,7 +545,7 @@ export default function ScheduleTab({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-500">
+                  <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                     Ruangan
                   </label>
                   <input
@@ -558,7 +558,7 @@ export default function ScheduleTab({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-500">
+                <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                   Dosen / Guru
                 </label>
                 <input
@@ -572,7 +572,7 @@ export default function ScheduleTab({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-500">
+                <label className="mb-1.5 block text-xs font-bold text-slate-500 dark:text-slate-400">
                   Warna
                 </label>
                 <div className="flex gap-2">
@@ -594,7 +594,7 @@ export default function ScheduleTab({
 
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-500">
+                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400">
                     Sesi Mingguan
                   </label>
                   <button
@@ -622,7 +622,7 @@ export default function ScheduleTab({
                   {form.schedules.map((schedule, i) => (
                     <div
                       key={i}
-                      className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 p-2"
+                      className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-2"
                     >
                       <select
                         value={schedule.dayOfWeek}
@@ -647,7 +647,7 @@ export default function ScheduleTab({
                         }
                         className={`${selectCls} !py-1.5 text-xs`}
                       />
-                      <span className="text-xs text-slate-400">—</span>
+                      <span className="text-xs text-slate-400 dark:text-slate-500">—</span>
                       <input
                         type="time"
                         value={schedule.endTime}
@@ -674,7 +674,7 @@ export default function ScheduleTab({
                             schedules: f.schedules.filter((_, j) => j !== i),
                           }))
                         }
-                        className="ml-auto rounded-lg p-1.5 text-slate-400 hover:text-rose-500"
+                        className="ml-auto rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:text-rose-500"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -713,18 +713,18 @@ export default function ScheduleTab({
           onClick={() => setEditingActivity(null)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-slate-900">
+              <h3 className="text-lg font-extrabold text-slate-900 dark:text-slate-50">
                 {editingActivity === 'new'
                   ? 'Aktivitas Non-Akademik Baru'
                   : 'Edit Aktivitas'}
               </h3>
               <button
                 onClick={() => setEditingActivity(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                className="rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-slate-100"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -733,7 +733,7 @@ export default function ScheduleTab({
             <form onSubmit={handleSubmitActivity} className="mt-4 space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-500">
+                  <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                     Nama Aktivitas *
                   </label>
                   <input
@@ -747,7 +747,7 @@ export default function ScheduleTab({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-500">
+                  <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                     Kategori
                   </label>
                   <select
@@ -799,7 +799,7 @@ export default function ScheduleTab({
                   }
                   className={selectCls}
                 />
-                <span className="text-xs text-slate-400">—</span>
+                <span className="text-xs text-slate-400 dark:text-slate-500">—</span>
                 <input
                   type="time"
                   value={activityForm.endTime}
@@ -815,7 +815,7 @@ export default function ScheduleTab({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-500">
+                  <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                     Lokasi
                   </label>
                   <input
@@ -831,7 +831,7 @@ export default function ScheduleTab({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-500">
+                  <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                     Catatan
                   </label>
                   <input
@@ -849,7 +849,7 @@ export default function ScheduleTab({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-500">
+                <label className="mb-1.5 block text-xs font-bold text-slate-500 dark:text-slate-400">
                   Warna
                 </label>
                 <div className="flex gap-2">

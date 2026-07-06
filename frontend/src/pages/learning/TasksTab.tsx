@@ -124,7 +124,7 @@ export default function TasksTab({
               className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                 filter === f.id
                   ? 'bg-brand-600 text-white shadow-sm'
-                  : 'bg-white text-slate-500 hover:bg-slate-50'
+                  : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 hover:bg-slate-50'
               }`}
             >
               {f.label}
@@ -176,7 +176,7 @@ export default function TasksTab({
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-500">
+              <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                 Deadline
               </label>
               <input
@@ -188,7 +188,7 @@ export default function TasksTab({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-500">
+              <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">
                 Catatan (opsional)
               </label>
               <input
@@ -225,7 +225,7 @@ export default function TasksTab({
       <div className="space-y-2.5">
         {visible.length === 0 && (
           <div className={cardCls}>
-            <p className="text-center text-sm text-slate-400">
+            <p className="text-center text-sm text-slate-400 dark:text-slate-500">
               {filter === 'selesai'
                 ? 'Belum ada yang selesai — semangat! 💪'
                 : 'Tidak ada item di kategori ini. Tambahkan tugas, praktikum, atau ujian dengan tombol Tambah.'}
@@ -239,7 +239,7 @@ export default function TasksTab({
           return (
             <div
               key={task.id}
-              className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm transition-colors hover:border-brand-200"
+              className="group flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3.5 shadow-sm transition-colors hover:border-brand-200"
             >
               <button
                 onClick={() => toggleStatus(task)}
@@ -249,18 +249,18 @@ export default function TasksTab({
                 {done ? (
                   <CheckCircle2 className="h-5 w-5 text-emerald-500" />
                 ) : (
-                  <Circle className="h-5 w-5 text-slate-300 hover:text-brand-500" />
+                  <Circle className="h-5 w-5 text-slate-300 dark:text-slate-600 hover:text-brand-500" />
                 )}
               </button>
               <div className="min-w-0 flex-1">
                 <p
                   className={`truncate text-sm font-bold ${
-                    done ? 'text-slate-400 line-through' : 'text-slate-800'
+                    done ? 'text-slate-400 dark:text-slate-500 line-through' : 'text-slate-800 dark:text-slate-100'
                   }`}
                 >
                   {task.title}
                 </p>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${meta.cls}`}
                   >
@@ -276,7 +276,7 @@ export default function TasksTab({
                   )}
                   <span>{fmtDateTime(task.dueDate)}</span>
                   {task.description && (
-                    <span className="truncate text-slate-400">
+                    <span className="truncate text-slate-400 dark:text-slate-500">
                       · {task.description}
                     </span>
                   )}
@@ -298,11 +298,11 @@ export default function TasksTab({
                   placeholder="Nilai"
                   onBlur={(e) => saveScore(task, e.target.value)}
                   title="Nilai 0-100 (terhubung ke IPK Tracker)"
-                  className="w-16 rounded-lg border border-slate-200 px-2 py-1.5 text-center text-xs font-bold text-slate-700 outline-none focus:border-brand-400"
+                  className="w-16 rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-center text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:border-brand-400"
                 />
                 <button
                   onClick={() => remove(task)}
-                  className="hidden rounded-lg p-1.5 text-slate-300 hover:text-rose-500 group-hover:block"
+                  className="hidden rounded-lg p-1.5 text-slate-300 dark:text-slate-600 hover:text-rose-500 group-hover:block"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
