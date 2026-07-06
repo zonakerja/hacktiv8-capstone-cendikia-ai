@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ClipboardCheck, Trash2 } from 'lucide-react';
 import { api } from '../../api';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import type { AttendanceRecord, Course } from '../../types';
 import {
   ATTENDANCE_META,
@@ -22,6 +23,9 @@ export default function AttendanceTab({
   const [date, setDate] = useState(todayKey());
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<AttendanceRecord | null>(
+    null,
+  );
 
   useEffect(() => {
     api
@@ -71,8 +75,10 @@ export default function AttendanceTab({
     }
   };
 
-  const remove = async (id: string) => {
-    await api.deleteAttendance(id);
+  const confirmRemove = async () => {
+    if (!pendingDelete) return;
+    await api.deleteAttendance(pendingDelete.id);
+    setPendingDelete(null);
     refresh();
   };
 
@@ -221,7 +227,7 @@ export default function AttendanceTab({
                     </span>
                   )}
                   <button
-                    onClick={() => remove(r.id)}
+                    onClick={() => setPendingDelete(r)}
                     className="ml-auto hidden rounded-lg p-1.5 text-slate-300 dark:text-slate-600 hover:text-rose-500 group-hover:block"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -232,6 +238,21 @@ export default function AttendanceTab({
           </ul>
         )}
       </section>
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title="Hapus catatan kehadiran?"
+          description={
+            <>
+              Catatan kehadiran tanggal{' '}
+              <strong>{fmtDate(pendingDelete.date)}</strong> akan dihapus
+              permanen.
+            </>
+          }
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={confirmRemove}
+        />
+      )}
     </div>
   );
 }

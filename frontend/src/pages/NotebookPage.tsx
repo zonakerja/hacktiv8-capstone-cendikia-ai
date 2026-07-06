@@ -21,6 +21,7 @@ import type {
 } from '../types';
 import MessageBubble from '../components/MessageBubble';
 import SaveToMaterialModal from '../components/SaveToMaterialModal';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 const STATUS_DOT: Record<KnowledgeDocument['status'], string> = {
   ready: 'bg-emerald-400',
@@ -38,6 +39,10 @@ export default function NotebookPage() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saveContent, setSaveContent] = useState<string | null>(null);
+  const [pendingDeleteDoc, setPendingDeleteDoc] =
+    useState<KnowledgeDocument | null>(null);
+  const [pendingDeleteConv, setPendingDeleteConv] =
+    useState<ConversationSummary | null>(null);
 
   const fileInput = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -84,13 +89,11 @@ export default function NotebookPage() {
     }
   };
 
-  const deleteDocument = async (id: string) => {
-    try {
-      await api.deleteDocument(id);
-      refreshDocuments();
-    } catch (e) {
-      showError((e as Error).message);
-    }
+  const confirmDeleteDocument = async () => {
+    if (!pendingDeleteDoc) return;
+    await api.deleteDocument(pendingDeleteDoc.id);
+    setPendingDeleteDoc(null);
+    refreshDocuments();
   };
 
   const selectConversation = async (id: string) => {
@@ -113,14 +116,12 @@ export default function NotebookPage() {
     setMessages([]);
   };
 
-  const deleteConversation = async (id: string) => {
-    try {
-      await api.deleteConversation(id);
-      if (id === activeId) newConversation();
-      refreshConversations();
-    } catch (e) {
-      showError((e as Error).message);
-    }
+  const confirmDeleteConversation = async () => {
+    if (!pendingDeleteConv) return;
+    await api.deleteConversation(pendingDeleteConv.id);
+    if (pendingDeleteConv.id === activeId) newConversation();
+    setPendingDeleteConv(null);
+    refreshConversations();
   };
 
   const sendMessage = async (text: string) => {
@@ -281,7 +282,7 @@ export default function NotebookPage() {
                     {doc.chunkCount} chunk
                   </span>
                   <button
-                    onClick={() => deleteDocument(doc.id)}
+                    onClick={() => setPendingDeleteDoc(doc)}
                     title="Hapus sumber"
                     className="hidden shrink-0 rounded p-0.5 text-slate-400 dark:text-slate-500 hover:text-rose-500 group-hover:block"
                   >
@@ -330,7 +331,7 @@ export default function NotebookPage() {
                     <span className="truncate">{conv.title}</span>
                   </button>
                   <button
-                    onClick={() => deleteConversation(conv.id)}
+                    onClick={() => setPendingDeleteConv(conv)}
                     className="absolute right-1.5 top-1/2 hidden -translate-y-1/2 rounded p-1 text-slate-400 dark:text-slate-500 hover:text-rose-500 group-hover:block"
                   >
                     <Trash2 className="h-3 w-3" />
@@ -415,6 +416,35 @@ export default function NotebookPage() {
           content={saveContent}
           source="notebook"
           onClose={() => setSaveContent(null)}
+        />
+      )}
+
+      {pendingDeleteDoc && (
+        <ConfirmDialog
+          title="Hapus sumber?"
+          description={
+            <>
+              Sumber <strong>"{pendingDeleteDoc.title}"</strong> beserta
+              seluruh embedding-nya akan dihapus dari basis pengetahuan
+              Notebook.
+            </>
+          }
+          onCancel={() => setPendingDeleteDoc(null)}
+          onConfirm={confirmDeleteDocument}
+        />
+      )}
+
+      {pendingDeleteConv && (
+        <ConfirmDialog
+          title="Hapus percakapan?"
+          description={
+            <>
+              Percakapan <strong>"{pendingDeleteConv.title}"</strong> beserta
+              seluruh isi pesannya akan dihapus permanen.
+            </>
+          }
+          onCancel={() => setPendingDeleteConv(null)}
+          onConfirm={confirmDeleteConversation}
         />
       )}
     </div>

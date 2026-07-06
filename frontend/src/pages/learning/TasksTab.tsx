@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Circle, Plus, Trash2, X } from 'lucide-react';
 import { api } from '../../api';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import type { Course, LearningTask } from '../../types';
 import {
   btnGhost,
@@ -42,6 +43,9 @@ export default function TasksTab({
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<LearningTask | null>(
+    null,
+  );
   const [form, setForm] = useState({
     title: '',
     type: 'tugas',
@@ -102,8 +106,10 @@ export default function TasksTab({
     }
   };
 
-  const remove = async (task: LearningTask) => {
-    await api.deleteTask(task.id);
+  const confirmRemove = async () => {
+    if (!pendingDelete) return;
+    await api.deleteTask(pendingDelete.id);
+    setPendingDelete(null);
     refresh();
   };
 
@@ -301,7 +307,7 @@ export default function TasksTab({
                   className="w-16 rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-center text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:border-brand-400"
                 />
                 <button
-                  onClick={() => remove(task)}
+                  onClick={() => setPendingDelete(task)}
                   className="hidden rounded-lg p-1.5 text-slate-300 dark:text-slate-600 hover:text-rose-500 group-hover:block"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -311,6 +317,20 @@ export default function TasksTab({
           );
         })}
       </div>
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title="Hapus item ini?"
+          description={
+            <>
+              <strong>{pendingDelete.title}</strong> akan dihapus permanen
+              dari daftar tugas & ujian.
+            </>
+          }
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={confirmRemove}
+        />
+      )}
     </div>
   );
 }

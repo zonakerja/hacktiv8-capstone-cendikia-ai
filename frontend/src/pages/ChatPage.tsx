@@ -20,6 +20,7 @@ import Sidebar from '../components/Sidebar';
 import MessageBubble from '../components/MessageBubble';
 import EmptyState from '../components/EmptyState';
 import SaveToMaterialModal from '../components/SaveToMaterialModal';
+import ConfirmDialog from '../components/ConfirmDialog';
 import NotificationBell from '../components/NotificationBell';
 
 const COLLAPSE_KEY = 'cendekia:sidebar-collapsed';
@@ -78,6 +79,7 @@ export default function ChatPage() {
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(COLLAPSE_KEY) === '1',
   );
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   const toggleCollapse = () => {
     setCollapsed((prev) => {
@@ -137,14 +139,13 @@ export default function ChatPage() {
     textareaRef.current?.focus();
   };
 
-  const deleteConversation = async (id: string) => {
-    try {
-      await api.deleteConversation(id);
-      if (id === activeId) newChat();
-      refreshConversations();
-    } catch (e) {
-      showError((e as Error).message);
-    }
+  const confirmDeleteConversation = async () => {
+    if (!pendingDeleteId) return;
+    const id = pendingDeleteId;
+    await api.deleteConversation(id);
+    if (id === activeId) newChat();
+    setPendingDeleteId(null);
+    refreshConversations();
   };
 
   const changeSettings = async (patch: Partial<ChatSettings>) => {
@@ -296,7 +297,7 @@ export default function ChatPage() {
             selectConversation(id);
             setSidebarOpen(false);
           }}
-          onDeleteConversation={deleteConversation}
+          onDeleteConversation={setPendingDeleteId}
         />
       </div>
 
@@ -486,6 +487,26 @@ export default function ChatPage() {
           content={saveContent}
           source="chat"
           onClose={() => setSaveContent(null)}
+        />
+      )}
+
+      {pendingDeleteId && (
+        <ConfirmDialog
+          title="Hapus percakapan?"
+          description={
+            <>
+              Percakapan{' '}
+              <strong>
+                "
+                {conversations.find((c) => c.id === pendingDeleteId)?.title ??
+                  ''}
+                "
+              </strong>{' '}
+              beserta seluruh isi pesannya akan dihapus permanen.
+            </>
+          }
+          onCancel={() => setPendingDeleteId(null)}
+          onConfirm={confirmDeleteConversation}
         />
       )}
     </div>

@@ -24,6 +24,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { api } from '../../api';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import type { Course, MaterialData } from '../../types';
 import { btnGhost, btnPrimary, cardCls, inputCls } from './ui';
 
@@ -57,6 +58,9 @@ export default function MaterialsTab({
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<MaterialData | null>(
+    null,
+  );
   const fileInput = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async () => {
@@ -171,10 +175,11 @@ export default function MaterialsTab({
     }
   };
 
-  const handleDelete = async (material: MaterialData) => {
-    if (!window.confirm(`Hapus materi "${material.title}"?`)) return;
-    await api.deleteMaterial(material.id);
-    if (material.id === selectedId) openNew();
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    await api.deleteMaterial(pendingDelete.id);
+    if (pendingDelete.id === selectedId) openNew();
+    setPendingDelete(null);
     refresh();
   };
 
@@ -386,7 +391,7 @@ export default function MaterialsTab({
               <Trash2
                 onClick={(e) => {
                   e.stopPropagation();
-                  handleDelete(material);
+                  setPendingDelete(material);
                 }}
                 className="hidden h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600 hover:text-rose-500 group-hover:block"
               />
@@ -487,6 +492,20 @@ export default function MaterialsTab({
           )}
         </section>
       </div>
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title="Hapus materi?"
+          description={
+            <>
+              <strong>{pendingDelete.title}</strong> akan dihapus permanen
+              dari folder ini.
+            </>
+          }
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={confirmDelete}
+        />
+      )}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../../api';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import type { Activity, Course, CourseSchedule } from '../../types';
 import {
   ACTIVITY_CATEGORY_META,
@@ -83,6 +84,10 @@ export default function ScheduleTab({
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingDeleteCourse, setPendingDeleteCourse] =
+    useState<Course | null>(null);
+  const [pendingDeleteActivity, setPendingDeleteActivity] =
+    useState<Activity | null>(null);
 
   const refresh = useCallback(() => {
     api.listCourses(enrollmentId).then(setCourses).catch(() => setCourses([]));
@@ -151,14 +156,10 @@ export default function ScheduleTab({
     }
   };
 
-  const handleDelete = async (course: Course) => {
-    if (
-      !window.confirm(
-        `Hapus mata kuliah "${course.name}"? Semua jadwal, kehadiran, dan komponen nilainya ikut terhapus.`,
-      )
-    )
-      return;
-    await api.deleteCourse(course.id);
+  const confirmDeleteCourse = async () => {
+    if (!pendingDeleteCourse) return;
+    await api.deleteCourse(pendingDeleteCourse.id);
+    setPendingDeleteCourse(null);
     refresh();
   };
 
@@ -224,9 +225,10 @@ export default function ScheduleTab({
     }
   };
 
-  const handleDeleteActivity = async (activity: Activity) => {
-    if (!window.confirm(`Hapus aktivitas "${activity.name}"?`)) return;
-    await api.deleteActivity(activity.id);
+  const confirmDeleteActivity = async () => {
+    if (!pendingDeleteActivity) return;
+    await api.deleteActivity(pendingDeleteActivity.id);
+    setPendingDeleteActivity(null);
     refresh();
   };
 
@@ -372,7 +374,7 @@ export default function ScheduleTab({
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
                   <button
-                    onClick={() => handleDelete(course)}
+                    onClick={() => setPendingDeleteCourse(course)}
                     className="rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-slate-100 hover:text-rose-500"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -448,7 +450,7 @@ export default function ScheduleTab({
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
                     <button
-                      onClick={() => handleDeleteActivity(activity)}
+                      onClick={() => setPendingDeleteActivity(activity)}
                       className="rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-slate-100 hover:text-rose-500"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -890,6 +892,34 @@ export default function ScheduleTab({
             </form>
           </div>
         </div>
+      )}
+
+      {pendingDeleteCourse && (
+        <ConfirmDialog
+          title="Hapus mata kuliah?"
+          description={
+            <>
+              <strong>{pendingDeleteCourse.name}</strong> beserta semua
+              jadwal, kehadiran, dan komponen nilainya akan dihapus permanen.
+            </>
+          }
+          onCancel={() => setPendingDeleteCourse(null)}
+          onConfirm={confirmDeleteCourse}
+        />
+      )}
+
+      {pendingDeleteActivity && (
+        <ConfirmDialog
+          title="Hapus aktivitas?"
+          description={
+            <>
+              Aktivitas <strong>{pendingDeleteActivity.name}</strong> akan
+              dihapus permanen.
+            </>
+          }
+          onCancel={() => setPendingDeleteActivity(null)}
+          onConfirm={confirmDeleteActivity}
+        />
       )}
     </div>
   );

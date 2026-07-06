@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import { authClient } from '../auth';
+import ConfirmDialog from '../components/ConfirmDialog';
 import type { Enrollment } from '../types';
 import {
   btnGhost,
@@ -60,6 +61,7 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Enrollment | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -151,14 +153,10 @@ export default function ProfilePage() {
     }
   };
 
-  const deleteEnrollment = async (enr: Enrollment) => {
-    if (
-      !window.confirm(
-        `Hapus jenjang "${enr.institution}"? Mata kuliah di jenjang ini tidak ikut terhapus (menjadi tanpa jenjang).`,
-      )
-    )
-      return;
-    await api.deleteEnrollment(enr.id);
+  const confirmDeleteEnrollment = async () => {
+    if (!pendingDelete) return;
+    await api.deleteEnrollment(pendingDelete.id);
+    setPendingDelete(null);
     await refresh();
   };
 
@@ -377,7 +375,7 @@ export default function ProfilePage() {
                   <Pencil className="h-4 w-4" />
                 </button>
                 <button
-                  onClick={() => deleteEnrollment(enr)}
+                  onClick={() => setPendingDelete(enr)}
                   className="rounded-lg p-2 text-slate-400 dark:text-slate-500 hover:bg-slate-100 hover:text-rose-500"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -551,6 +549,21 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title="Hapus jenjang?"
+          description={
+            <>
+              <strong>{pendingDelete.institution}</strong> akan dihapus. Mata
+              kuliah di jenjang ini tidak ikut terhapus (menjadi tanpa
+              jenjang).
+            </>
+          }
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={confirmDeleteEnrollment}
+        />
+      )}
     </div>
   );
 }
