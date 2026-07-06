@@ -2,8 +2,9 @@
 node_modules/
 package-lock.json
 
-# Environment (berisi Gemini API Key yang bersifat rahasia)
+# Environment (berisi Gemini API Key, BETTER_AUTH_SECRET, kredensial database, dll — RAHASIA)
 .env
+.env.*
 *.env
 !.env.example
 
@@ -22,3 +23,9 @@ Thumbs.db
 # Editor
 .vscode/
 .idea/
+
+# File sementara/lock aplikasi Office (muncul saat file docs/*.docx dibuka di Word)
+~$*
+
+# Prisma
+*.tsbuildinfo

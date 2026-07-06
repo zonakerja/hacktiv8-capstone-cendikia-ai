@@ -9,7 +9,7 @@
 ![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Google%20Gemini-2.5%20Flash-4285F4?logo=google&logoColor=white)
 
-📄 **[Dokumentasi lengkap aplikasi (dengan screenshot UI)](docs/Dokumentasi-Aplikasi-Cendekia-AI.docx)**
+📄 **[Dokumentasi lengkap aplikasi (dengan screenshot UI)](docs/Dokumentasi-Aplikasi-Cendekia-AI.docx)** · 🛠️ **[Panduan setup lengkap (database, Docker, dll.)](SETUP.md)**
 
 ---
 
